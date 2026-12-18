@@ -1,5 +1,7 @@
 # AquaSentinel: ER Diagram, Project Workflow, and Use Cases
 
+Implementation status and original-specification requirements are tracked in [SPECIFICATION_AUDIT.md](SPECIFICATION_AUDIT.md). Design flows below do not establish that notifications, media, reopening, or analytics have been implemented.
+
 ## 1. Project overview
 
 AquaSentinel is a water-loss reporting and response platform that connects community reports with service coordination and field repairs. Residents report leaking taps, damaged pipes, overflowing tanks, and other visible water wastage. Coordinators validate reports, identify duplicates, set priorities, and assign technicians. Technicians inspect assigned issues, record repair progress, and submit resolution evidence. Reporters can track progress and provide feedback.
