@@ -1,0 +1,394 @@
+/* AquaSentinel Dark SaaS Design System */
+:root {
+  --aqua-bg-root: #070d19;
+  --aqua-bg-navy: #0b1324;
+  --aqua-bg-surface: #111b2e;
+  --aqua-bg-card: #162238;
+  --aqua-bg-card-hover: #1b2a44;
+  --aqua-bg-input: #0e1729;
+
+  --aqua-border: #24344f;
+  --aqua-border-strong: #334a6e;
+
+  --aqua-primary: #06b6d4;
+  --aqua-primary-bright: #22d3ee;
+  --aqua-primary-soft: rgba(6, 182, 212, 0.14);
+  --aqua-teal: #14b8a6;
+  --aqua-teal-soft: rgba(20, 184, 166, 0.15);
+
+  --aqua-text-heading: #f8fafc;
+  --aqua-text-body: #cbd5e1;
+  --aqua-text-muted: #94a3b8;
+
+  --aqua-success: #22c55e;
+  --aqua-warning: #eab308;
+  --aqua-orange: #f97316;
+  --aqua-danger: #ef4444;
+
+  --aqua-radius-sm: 0.5rem;
+  --aqua-radius-md: 0.85rem;
+  --aqua-radius-lg: 1.15rem;
+  --aqua-shadow-card: 0 10px 28px rgba(2, 8, 23, 0.45);
+  --aqua-shadow-glow: 0 0 24px rgba(6, 182, 212, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.08), transparent 36%),
+    radial-gradient(circle at bottom left, rgba(20, 184, 166, 0.07), transparent 40%),
+    var(--aqua-bg-root);
+  color: var(--aqua-text-body);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--aqua-text-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--aqua-primary-bright);
+  text-decoration: none;
+}
+
+a:hover {
+  color: #67e8f9;
+}
+
+/* Layout Shell */
+.aqua-shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: transparent;
+}
+
+.aqua-sidebar {
+  width: 264px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #0b1426 0%, #09101f 100%);
+  border-right: 1px solid var(--aqua-border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 1030;
+}
+
+.aqua-main-wrapper {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.aqua-navbar {
+  background: rgba(11, 19, 36, 0.88);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--aqua-border);
+  min-height: 68px;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.aqua-content {
+  flex: 1;
+  padding: 1.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .aqua-sidebar {
+    display: none;
+  }
+  .aqua-content {
+    padding: 1rem;
+  }
+}
+
+/* Cards & Surfaces */
+.aqua-card {
+  background-color: var(--aqua-bg-card);
+  border: 1px solid var(--aqua-border);
+  border-radius: var(--aqua-radius-md);
+  box-shadow: var(--aqua-shadow-card);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.aqua-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.4);
+  box-shadow: var(--aqua-shadow-card), var(--aqua-shadow-glow);
+}
+
+.aqua-surface {
+  background-color: var(--aqua-bg-surface);
+  border: 1px solid var(--aqua-border);
+  border-radius: var(--aqua-radius-md);
+}
+
+.aqua-auth-card {
+  background: rgba(22, 34, 56, 0.94);
+  border: 1px solid var(--aqua-border-strong);
+  border-radius: var(--aqua-radius-lg);
+  box-shadow: var(--aqua-shadow-card), var(--aqua-shadow-glow);
+}
+
+/* Sidebar Navigation Links */
+.aqua-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--aqua-radius-sm);
+  color: var(--aqua-text-muted);
+  font-weight: 500;
+  font-size: 0.925rem;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  border: 1px solid transparent;
+}
+
+.aqua-nav-link:hover {
+  background-color: rgba(34, 211, 238, 0.08);
+  color: var(--aqua-text-heading);
+}
+
+.aqua-nav-link.active {
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.2), rgba(20, 184, 166, 0.08));
+  color: var(--aqua-primary-bright);
+  border-color: rgba(34, 211, 238, 0.35);
+}
+
+/* Buttons */
+.btn-aqua {
+  background: linear-gradient(135deg, var(--aqua-primary), var(--aqua-teal));
+  border: none;
+  color: #04131c;
+  font-weight: 600;
+  transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-aqua:hover,
+.btn-aqua:focus {
+  filter: brightness(1.08);
+  color: #04131c;
+  box-shadow: 0 6px 20px rgba(6, 182, 212, 0.32);
+}
+
+.btn-aqua:disabled {
+  opacity: 0.6;
+  color: #04131c;
+}
+
+.btn-aqua-outline {
+  background-color: transparent;
+  border: 1px solid var(--aqua-border-strong);
+  color: var(--aqua-text-heading);
+}
+
+.btn-aqua-outline:hover {
+  background-color: rgba(34, 211, 238, 0.1);
+  border-color: var(--aqua-primary);
+  color: var(--aqua-primary-bright);
+}
+
+/* Form Controls */
+.form-control,
+.form-select {
+  background-color: var(--aqua-bg-input);
+  border: 1px solid var(--aqua-border);
+  color: var(--aqua-text-heading);
+  border-radius: var(--aqua-radius-sm);
+}
+
+.form-control::placeholder {
+  color: #64748b;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--aqua-bg-input);
+  color: var(--aqua-text-heading);
+  border-color: var(--aqua-primary);
+  box-shadow: 0 0 0 0.2rem rgba(6, 182, 212, 0.2);
+}
+
+.input-group-text {
+  background-color: #132036;
+  border-color: var(--aqua-border);
+  color: var(--aqua-text-muted);
+}
+
+/* Tables */
+.table-aqua {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--aqua-text-body);
+  --bs-table-border-color: var(--aqua-border);
+  --bs-table-hover-bg: rgba(34, 211, 238, 0.05);
+  --bs-table-hover-color: var(--aqua-text-heading);
+  margin-bottom: 0;
+}
+
+.table-aqua thead th {
+  color: var(--aqua-text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  border-bottom-width: 1px;
+  background-color: rgba(11, 19, 36, 0.55);
+  padding: 0.85rem 1rem;
+  white-space: nowrap;
+}
+
+.table-aqua tbody td {
+  padding: 0.9rem 1rem;
+  vertical-align: middle;
+}
+
+/* Semantic Status & Priority Pills */
+.aqua-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.badge-status-open {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.badge-status-assigned {
+  background: rgba(249, 115, 22, 0.15);
+  color: #fdba74;
+  border-color: rgba(249, 115, 22, 0.38);
+}
+
+.badge-status-accepted {
+  background: rgba(6, 182, 212, 0.16);
+  color: #67e8f9;
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+.badge-status-inspecting {
+  background: rgba(234, 179, 8, 0.16);
+  color: #fde047;
+  border-color: rgba(234, 179, 8, 0.38);
+}
+
+.badge-status-in-progress {
+  background: rgba(20, 184, 166, 0.18);
+  color: #5eead4;
+  border-color: rgba(20, 184, 166, 0.42);
+}
+
+.badge-status-resolved {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.badge-status-duplicate {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.badge-status-reopened {
+  background: rgba(249, 115, 22, 0.2);
+  color: #fed7aa;
+  border-color: rgba(249, 115, 22, 0.45);
+}
+
+/* Timeline */
+.aqua-timeline {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.aqua-timeline::before {
+  content: '';
+  position: absolute;
+  left: 0.44rem;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  width: 2px;
+  background: linear-gradient(180deg, var(--aqua-primary), var(--aqua-border));
+}
+
+.aqua-timeline-item {
+  position: relative;
+  padding-bottom: 1.25rem;
+}
+
+.aqua-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.aqua-timeline-dot {
+  position: absolute;
+  left: -1.5rem;
+  top: 0.25rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: var(--aqua-bg-card);
+  border: 2.5px solid var(--aqua-primary-bright);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+}
+
+/* Leaflet map container dark tuning */
+.leaflet-container {
+  background-color: #0b1324;
+  border-radius: var(--aqua-radius-md);
+  border: 1px solid var(--aqua-border);
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: #162238;
+  color: #f8fafc;
+  border: 1px solid #334a6e;
+}
+
+.aqua-text-muted {
+  color: var(--aqua-text-muted) !important;
+}
+
+.aqua-divider {
+  border-color: var(--aqua-border);
+  opacity: 1;
+}
+
+.otp-digit-input {
+  width: 3rem;
+  height: 3.3rem;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+@media (max-width: 575.98px) {
+  .otp-digit-input {
+    width: 2.4rem;
+    height: 2.8rem;
+    font-size: 1.1rem;
+  }
+}

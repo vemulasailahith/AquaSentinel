@@ -1,0 +1,45 @@
+export const MOCK_ANALYTICS = {
+  summary: {
+    totalComplaints: 6,
+    canonicalComplaints: 5,
+    duplicateComplaints: 1,
+    openComplaints: 1,
+    highPriorityComplaints: 3,
+    assignedWorkOrders: 4,
+    resolvedComplaints: 1,
+    medianResponseTimeHours: 1.4,
+    closureRatePercent: 20,
+  },
+  byCategory: [
+    { category: 'Damaged Pipe', count: 2 },
+    { category: 'Leaking Public Tap', count: 2 },
+    { category: 'Overflowing Tank', count: 1 },
+    { category: 'Other Water Wastage', count: 1 },
+  ],
+  byStatus: [
+    { status: 'OPEN', count: 1 },
+    { status: 'ASSIGNED', count: 1 },
+    { status: 'ACCEPTED', count: 1 },
+    { status: 'IN_PROGRESS', count: 1 },
+    { status: 'RESOLVED', count: 1 },
+    { status: 'DUPLICATE', count: 1 },
+  ],
+  weeklyTrends: [
+    { week: 'Nov W4', reported: 9, resolved: 7 },
+    { week: 'Dec W1', reported: 12, resolved: 10 },
+    { week: 'Dec W2', reported: 14, resolved: 11 },
+    { week: 'Dec W3', reported: 6, resolved: 3 },
+  ],
+  responseTimeByPriority: [
+    { priority: 'CRITICAL', avgHours: 0.7 },
+    { priority: 'HIGH', avgHours: 1.5 },
+    { priority: 'MEDIUM', avgHours: 4.2 },
+    { priority: 'LOW', avgHours: 9.8 },
+  ],
+  closureRateTrend: [
+    { period: 'Nov W4', closureRate: 78 },
+    { period: 'Dec W1', closureRate: 83 },
+    { period: 'Dec W2', closureRate: 79 },
+    { period: 'Dec W3', closureRate: 68 },
+  ],
+};
