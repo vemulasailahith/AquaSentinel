@@ -17,6 +17,7 @@ import com.sample.AquaSentinel.DTO.Request.CreateIssueRequest;
 import com.sample.AquaSentinel.DTO.Request.TriageIssueRequest;
 import com.sample.AquaSentinel.DTO.Response.IssueResponse;
 import com.sample.AquaSentinel.DTO.Response.IssueEventResponse;
+import com.sample.AquaSentinel.DTO.Response.ResolutionResponse;
 import com.sample.AquaSentinel.DTO.Response.PageResponse;
 import com.sample.AquaSentinel.DTO.Response.WorkOrderResponse;
 import com.sample.AquaSentinel.Enums.Role;
@@ -269,6 +270,21 @@ public class IssueService {
         response.setDuplicateOfIssueId(issue.getDuplicateOfIssue() == null
                 ? null
                 : issue.getDuplicateOfIssue().getId());
+        response.setCanonicalStatus(issue.getDuplicateOfIssue() == null
+                ? null : issue.getDuplicateOfIssue().getStatus());
+        if (issue.getWorkOrder() != null) {
+            response.setWorkOrderId(issue.getWorkOrder().getId());
+            var resolution = issue.getWorkOrder().getResolution();
+            if (resolution != null) {
+                var details = new ResolutionResponse();
+                details.setId(resolution.getId());
+                details.setWorkOrderId(issue.getWorkOrder().getId());
+                details.setRepairNotes(resolution.getRepairNotes());
+                details.setResolvedAt(resolution.getResolvedAt());
+                details.setEvidenceUrl(resolution.getEvidenceUrl());
+                response.setResolution(details);
+            }
+        }
         return response;
     }
 

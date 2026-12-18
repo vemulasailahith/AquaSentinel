@@ -44,6 +44,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/api/test", "/api/auth/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/users/technicians").hasRole("COORDINATOR")
+                .requestMatchers(HttpMethod.GET, "/api/issues/*/feedback/mine").hasRole("REPORTER")
                 .requestMatchers(HttpMethod.POST, "/api/issues").hasRole("REPORTER")
                 .requestMatchers(HttpMethod.GET, "/api/issues/mine").hasRole("REPORTER")
                 .requestMatchers(HttpMethod.GET, "/api/work-orders/mine").hasRole("TECHNICIAN")

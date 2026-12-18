@@ -6,11 +6,48 @@ This guide covers local verification of the Spring Boot API implemented in `back
 
 From `backend`, run `./mvnw test` (Windows: `.\mvnw.cmd test`). If Maven is installed, `mvn test` works as well. The test classes activate the `test` profile automatically.
 
-The suite contains 33 tests: a context check and 32 workflow/security checks, including parameterized cases. Tests use an in-memory H2 database in MySQL compatibility mode, Hibernate-created tables, test JWT configuration, and a mocked email service. No MySQL server or SMTP connection is needed, and test data is separate from the application's configured MySQL database.
+The suite contains 34 tests: a context check and 33 workflow/security checks, including parameterized cases. By default, tests use an in-memory H2 database in MySQL compatibility mode, Hibernate-created tables, test JWT configuration, and a mocked email service. No MySQL server or SMTP connection is needed, and test data is separate from the application's configured MySQL database. The same suite has also passed against the supplied schema in a separate MySQL database with Hibernate schema generation disabled.
 
 `WorkflowApiTests` exercises real controllers, security filters, services, repositories, and committed database transactions through MockMvc. It verifies registration/OTP/login, role and ownership boundaries, issue submission, coordinator triage and assignment, technician queues and transitions, resolution, feedback, history, search, and performance reporting. Negative cases cover malformed/expired JWTs, invalid input, missing records, duplicate assignments and feedback, invalid duplicate links, and rejected operations leaving stored data unchanged. The tests capture generated OTPs through the mocked email service rather than exposing them in API responses.
 
 H2 does not validate the MySQL schema script or every MySQL-specific constraint. Run the manual steps below against a dedicated local MySQL database to verify the actual database and SMTP delivery.
+
+## Browser and application verification
+
+Four Playwright tests pass against the production React build and a running demo Spring backend. They verify the three-role business workflow, issue persistence across reload, saved resolution/feedback, OTP registration, invalid login, expired sessions, and a 390-pixel mobile layout. API requests reach the real backend; they are not mocked. Browser test assets are provided inside Playwright, so no frontend server needs to run.
+
+From `backend` in PowerShell, after a build/test has created `target`:
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--server.port=18085" *> target/demo-server.log
+```
+
+In a second terminal, from `frontend`:
+
+```powershell
+npm ci
+npm run build
+npx playwright install chromium
+$env:API_TARGET = 'http://127.0.0.1:18085'
+npm run test:e2e
+```
+
+The demo database persists in `backend/.local/`. Its three accounts and password are in `README.md`. The browser registration test obtains its code from the demo backend log; set `DEMO_LOG` if that log is elsewhere. Demo mode logs OTPs locally and sends no email. Normal mode uses configured SMTP; actual external email delivery remains an environment check.
+
+## Verify the actual MySQL schema
+
+From the project root, with `mysql` and `mvn` on PATH:
+
+```powershell
+$env:TEST_DB_PASSWORD = 'your-local-test-database-password'
+.\scripts\Test-MySql.ps1
+```
+
+The script only accepts database names beginning with `aquasentinel_test`, creates the supplied schema there, and runs the full API suite against it with Hibernate schema generation disabled. The tests delete application rows in that test database. The default is `aquasentinel_test`; never point test overrides at application data. Optional arguments include `-Database`, `-DatabaseHost`, `-DatabaseUser`, `-MavenCommand`, `-MySqlCommand`, and `-Offline` for a fully cached Maven installation.
+
+The MySQL run verifies actual foreign keys, unique constraints, ratings, persistence, relationships, and the complete report-to-feedback workflow. Timestamps use `DATETIME(6)` so MySQL does not round observation/acceptance times into the future during fast updates. Duplicate self-links are checked by the service: MySQL does not permit the earlier CHECK expression on the foreign key with `ON DELETE SET NULL`.
+
+For older databases, review `database/upgrade-validation.sql` before applying it. New and existing deployment databases require their own controlled setup; tests have not changed the configured application database.
 
 ## Implemented validation and access rules
 
@@ -151,6 +188,11 @@ Use the relevant role token for each request.
 | `POST /api/work-orders/{id}/resolution` | Assigned technician | `201` | `403`, `409`, `422` |
 | `POST /api/issues/{id}/feedback` | Reporting user | `201` | `400`, `403`, `409` |
 | `GET /api/reports/service-performance` | Coordinator | `200` | `403` |
+| `GET /api/users/me` | Any authenticated role | `200` | `401` |
+| `GET /api/users/technicians?page=0&size=20` | Coordinator | `200` | `400`, `403` |
+| `GET /api/dashboard` | Any authenticated role; totals scoped to the user | `200` | `401` |
+| `GET /api/options` | Any authenticated role | `200` | `401` |
+| `GET /api/issues/{id}/feedback/mine` | Original reporter | `200`, `204` if none | `403`, `404` |
 
 Protected endpoints return `401` for missing, malformed, or expired JWTs. Error responses use `application/problem+json` with `type`, `title`, `status`, and `detail`. Field validation errors also include an `errors` object keyed by field name. Pagination accepts `page >= 0` and `size` from 1 to 100. Personal queues only return records owned by or assigned to the authenticated user.
 
@@ -296,4 +338,4 @@ Run the project checks after code changes:
 ./mvnw test
 ```
 
-The automated suite covers the primary API workflow and its main failure cases. Manual MySQL/SMTP checks, frontend integration, concurrent-update handling, file uploads, and the remaining release work in `pending tasks.md` still require verification.
+The API suite passes on H2 and MySQL, and the browser suite verifies the integrated frontend and primary business workflow. Actual external SMTP delivery, concurrent-update handling, file uploads, deployment upgrades, and the additional release work in `pending tasks.md` still require environment-specific verification.

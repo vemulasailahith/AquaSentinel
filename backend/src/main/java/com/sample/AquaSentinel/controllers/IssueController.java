@@ -119,4 +119,10 @@ public class IssueController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(feedbackService.create(id, request, reporter));
     }
+
+    @GetMapping("/{id}/feedback/mine")
+    public ResponseEntity<FeedbackResponse> myFeedback(@PathVariable Long id, Authentication authentication) {
+        var result = feedbackService.mine(id, currentUserService.requireUser(authentication));
+        return result == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(result);
+    }
 }

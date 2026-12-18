@@ -1,6 +1,7 @@
 package com.sample.AquaSentinel.repo;
 
 import java.util.Optional;
+import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -18,4 +19,10 @@ public interface WorkOrderRepo extends JpaRepository<WorkOrder, Long> {
     long countByStatus(String status);
 
     long countByTechnician(User technician);
+
+    long countByTechnicianIdAndStatus(Long technicianId, String status);
+
+    long countByTechnicianIdAndStatusNotAndDueAtBefore(Long technicianId, String status, LocalDateTime dueAt);
+
+    long countByStatusNotAndDueAtBefore(String status, LocalDateTime dueAt);
 }

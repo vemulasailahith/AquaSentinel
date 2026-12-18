@@ -314,6 +314,9 @@ class WorkflowApiTests {
         triageDuplicate(third, canonical, 409);
         call("GET", "/api/issues/" + third, reporterToken, null, 200)
                 .andExpect(jsonPath("$.status").value("ASSIGNED"));
+        assign(canonical);
+        call("GET", "/api/issues/" + duplicate, reporterToken, null, 200)
+                .andExpect(jsonPath("$.canonicalStatus").value("ASSIGNED"));
     }
 
     @Test
@@ -321,6 +324,44 @@ class WorkflowApiTests {
         call("GET", "/v3/api-docs", null, null, 200)
                 .andExpect(jsonPath("$.paths['/api/issues/mine']").exists());
         call("GET", "/swagger-ui/index.html", null, null, 200);
+    }
+
+    @Test
+    void dashboardProfileTechnicianDirectoryAndFeedbackSupportFrontend() throws Exception {
+        call("GET", "/api/users/me", reporterToken, null, 200)
+                .andExpect(jsonPath("$.email").value(reporter.getEmail()))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        call("GET", "/api/users/technicians", coordinatorToken, null, 200)
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].role").value("TECHNICIAN"))
+                .andExpect(jsonPath("$.content[0].passwordHash").doesNotExist());
+        call("GET", "/api/users/technicians", reporterToken, null, 403);
+        call("GET", "/api/users/technicians", technicianToken, null, 403);
+        call("GET", "/api/options", reporterToken, null, 200)
+                .andExpect(jsonPath("$.categories[0]").value("PIPE_LEAK"));
+        long issue = createIssue();
+        long work = assign(issue);
+        call("GET", "/api/dashboard", reporterToken, null, 200)
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.active").value(1));
+        call("GET", "/api/dashboard", otherReporterToken, null, 200)
+                .andExpect(jsonPath("$.total").value(0));
+        call("GET", "/api/dashboard", technicianToken, null, 200)
+                .andExpect(jsonPath("$.total").value(1));
+        call("GET", "/api/dashboard", otherTechnicianToken, null, 200)
+                .andExpect(jsonPath("$.total").value(0));
+        call("GET", "/api/issues/" + issue + "/feedback/mine", reporterToken, null, 204);
+        call("GET", "/api/issues/" + issue + "/feedback/mine", otherReporterToken, null, 403);
+        update(work, "ACCEPTED", technicianToken, 200);
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken, RESOLUTION, 201);
+        call("POST", "/api/issues/" + issue + "/feedback", reporterToken, "{\"rating\":5}", 201);
+        call("GET", "/api/issues/" + issue + "/feedback/mine", reporterToken, null, 200)
+                .andExpect(jsonPath("$.rating").value(5));
+        call("GET", "/api/issues/" + issue, reporterToken, null, 200)
+                .andExpect(jsonPath("$.workOrderId").value(work))
+                .andExpect(jsonPath("$.resolution.repairNotes").isString());
+        call("GET", "/api/dashboard", coordinatorToken, null, 200)
+                .andExpect(jsonPath("$.resolved").value(1));
     }
 
     @Test

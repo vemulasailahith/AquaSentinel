@@ -26,4 +26,8 @@ public interface WaterIssueRepo extends JpaRepository<WaterIssue, Long> {
             Pageable pageable);
 
     long countByStatus(String status);
+
+    long countByReporterId(Long reporterId);
+
+    long countByReporterIdAndStatus(Long reporterId, String status);
 }

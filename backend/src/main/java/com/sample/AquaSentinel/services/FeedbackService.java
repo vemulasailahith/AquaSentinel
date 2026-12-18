@@ -62,4 +62,19 @@ public class FeedbackService {
         response.setComment(feedback.getComment());
         return response;
     }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('REPORTER') and #reporter.email == authentication.name")
+    public FeedbackResponse mine(Long issueId, User reporter) {
+        issueService.detail(issueId, reporter);
+        return feedbackRepo.findByIssueIdAndReporterId(issueId, reporter.getId()).map(feedback -> {
+            FeedbackResponse response = new FeedbackResponse();
+            response.setId(feedback.getId());
+            response.setIssueId(issueId);
+            response.setReporterId(reporter.getId());
+            response.setRating(feedback.getRating());
+            response.setComment(feedback.getComment());
+            return response;
+        }).orElse(null);
+    }
 }

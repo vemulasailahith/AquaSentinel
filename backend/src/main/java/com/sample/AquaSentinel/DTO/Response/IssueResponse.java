@@ -15,6 +15,16 @@ public class IssueResponse {
     private String status;
     private LocalDateTime observedAt;
     private Long duplicateOfIssueId;
+    private Long workOrderId;
+    private String canonicalStatus;
+    private ResolutionResponse resolution;
+
+    public Long getWorkOrderId() { return workOrderId; }
+    public void setWorkOrderId(Long value) { workOrderId = value; }
+    public String getCanonicalStatus() { return canonicalStatus; }
+    public void setCanonicalStatus(String value) { canonicalStatus = value; }
+    public ResolutionResponse getResolution() { return resolution; }
+    public void setResolution(ResolutionResponse value) { resolution = value; }
 
     public Long getId() {
         return id;

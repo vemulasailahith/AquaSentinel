@@ -2,15 +2,15 @@
 
 Work through these actions in order. Check an item off when it is implemented and verified.
 
-Backend workflow checkpoint: the API workflow, validation, ownership, role permissions, and status-transition rules are covered by 33 passing tests using an isolated H2 database. Next, build the React/Vite forms and role dashboards. MySQL schema execution and frontend verification remain separate delivery checks.
+Core application checkpoint: React/Vite workspaces are integrated with Spring Boot. All 34 backend tests pass on H2 and an isolated MySQL database, and four browser tests pass against the compiled React application and persistent local demo backend. The browser workflow covers reporting, triage, assignment, repair updates, resolution, reload, and saved feedback. Registration/OTP, invalid login, session expiry, and mobile layout are verified. The frontend dev server is stopped.
 
 ## Build the application
 
 - [x] Review the existing entities, repositories, services, and REST endpoints; fill gaps needed by the primary workflow.
 - [x] Complete database persistence for issue reporting, triage, assignment, technician updates, resolution, and feedback (verified through API tests on H2).
-- [ ] Add the React/Vite frontend forms for registration, login, issue reporting, triage, assignment, repair updates, and feedback.
-- [ ] Build role-specific reporter, coordinator, and technician dashboards.
-- [ ] Connect frontend forms and dashboards to the Spring Boot REST APIs.
+- [x] Add the React/Vite frontend forms for registration, login, issue reporting, triage, assignment, repair updates, and feedback.
+- [x] Build role-specific reporter, coordinator, and technician dashboards.
+- [x] Connect frontend forms and dashboards to the Spring Boot REST APIs.
 - [x] Enforce input validation, role permissions, ownership checks, and allowed status transitions.
 - [x] Return consistent, meaningful error responses for invalid input, forbidden actions, conflicts, and missing records.
 - [x] Configure and run the application against a test database; verify create, read, update, and relationship behavior through the API.
@@ -20,11 +20,11 @@ Backend workflow checkpoint: the API workflow, validation, ownership, role permi
 ## Verify the delivery checklist
 
 - [x] User registration and login work, and protected actions respect user roles (automated API tests; email delivery is mocked).
-- [ ] Database operations work through the application.
-- [ ] At least one complete primary business workflow works end to end: reporter submits an issue, coordinator assigns it, technician updates and resolves it, and reporter leaves feedback.
-- [ ] Frontend forms and role-specific dashboards work.
-- [ ] REST APIs are integrated with the frontend.
-- [ ] Input validation and meaningful error handling are verified.
+- [x] Database operations work through the application (API tests on MySQL and browser workflow on persistent H2).
+- [x] At least one complete primary business workflow works end to end: reporter submits an issue, coordinator assigns it, technician updates and resolves it, and reporter leaves feedback.
+- [x] Frontend forms and role-specific dashboards work.
+- [x] REST APIs are integrated with the frontend.
+- [x] Input validation and meaningful error handling are verified.
 - [ ] Git history contains commits showing development progress.
 
 ## Additional release work
@@ -35,12 +35,13 @@ Backend workflow checkpoint: the API workflow, validation, ownership, role permi
 - [x] Add technician endpoints to list assigned work orders and retrieve assigned work details.
 - [ ] Support coordinator reassignment with an audit event.
 - [x] Prevent duplicate-link chains and duplicate marking of issues with existing work orders.
-- [ ] Expose canonical repair progress to reporters of duplicate issues.
+- [x] Expose canonical repair status to reporters of duplicate issues; original ownership and history remain protected.
 - [ ] Define reopening and repeated repair rules.
 - [x] Define and enforce category, priority, and status vocabularies (see `testing.md` for the implemented API rules).
 - [ ] Add optimistic locking for concurrent updates.
-- [ ] Run the manual workflow against MySQL and verify the SQL schema and existing-database upgrades.
-- [ ] Add due-date and overdue work-order handling.
+- [x] Create an isolated MySQL database from the SQL schema and run all 34 API/security/persistence tests against it.
+- [ ] Apply and verify upgrades against any existing deployment database; `database/upgrade-validation.sql` is provided for review.
+- [x] Validate assignment due dates and show role-specific overdue repair totals.
 - [ ] Add persistent notifications and delivery retries if required by the product.
 - [ ] Complete coordinator analytics and filtered report export.
 - [ ] Record explicit submission and assignment timestamps for reliable performance metrics.

@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS email_verifications (
     id BIGINT NOT NULL AUTO_INCREMENT,
     email VARCHAR(255) NOT NULL,
     otp VARCHAR(60) NOT NULL,
-    expiry_time DATETIME NOT NULL,
+    expiry_time DATETIME(6) NOT NULL,
     name VARCHAR(120) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     PRIMARY KEY (id),
@@ -54,14 +54,13 @@ CREATE TABLE IF NOT EXISTS water_issues (
     address VARCHAR(255),
     priority VARCHAR(20),
     status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
-    observed_at DATETIME,
+    observed_at DATETIME(6),
     duplicate_of_issue_id BIGINT,
     PRIMARY KEY (id),
     CONSTRAINT fk_water_issues_reporter FOREIGN KEY (reporter_id) REFERENCES users (id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_water_issues_duplicate FOREIGN KEY (duplicate_of_issue_id) REFERENCES water_issues (id) ON UPDATE CASCADE ON DELETE SET NULL,
-    CONSTRAINT ck_water_issues_not_self_duplicate CHECK (
-        duplicate_of_issue_id IS NULL OR duplicate_of_issue_id <> id
-    ),
+    -- MySQL disallows a CHECK on this FK with ON DELETE SET NULL.
+    -- Self-links and cycles are rejected by the transactional triage service.
     CONSTRAINT ck_water_issues_latitude CHECK (
         latitude IS NULL
         OR latitude BETWEEN -90 AND 90
@@ -80,7 +79,7 @@ CREATE TABLE IF NOT EXISTS issue_media (
     issue_id BIGINT NOT NULL,
     file_url VARCHAR(1024) NOT NULL,
     media_type VARCHAR(80),
-    uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    uploaded_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     CONSTRAINT fk_issue_media_issue FOREIGN KEY (issue_id) REFERENCES water_issues (id) ON UPDATE CASCADE ON DELETE CASCADE,
     INDEX ix_issue_media_issue (issue_id)
@@ -91,7 +90,7 @@ CREATE TABLE IF NOT EXISTS work_orders (
     issue_id BIGINT NOT NULL,
     technician_id BIGINT NOT NULL,
     assigned_by BIGINT NOT NULL,
-    due_at DATETIME,
+    due_at DATETIME(6),
     status VARCHAR(30) NOT NULL DEFAULT 'ASSIGNED',
     PRIMARY KEY (id),
     CONSTRAINT uk_work_orders_issue UNIQUE (issue_id),
@@ -111,7 +110,7 @@ CREATE TABLE IF NOT EXISTS issue_events (
     old_status VARCHAR(30),
     new_status VARCHAR(30),
     note TEXT,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     CONSTRAINT fk_issue_events_issue FOREIGN KEY (issue_id) REFERENCES water_issues (id) ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT fk_issue_events_actor FOREIGN KEY (actor_id) REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL,
@@ -123,7 +122,7 @@ CREATE TABLE IF NOT EXISTS resolutions (
     id BIGINT NOT NULL AUTO_INCREMENT,
     work_order_id BIGINT NOT NULL,
     repair_notes TEXT NOT NULL,
-    resolved_at DATETIME NOT NULL,
+    resolved_at DATETIME(6) NOT NULL,
     evidence_url VARCHAR(1024),
     PRIMARY KEY (id),
     CONSTRAINT uk_resolutions_work_order UNIQUE (work_order_id),
