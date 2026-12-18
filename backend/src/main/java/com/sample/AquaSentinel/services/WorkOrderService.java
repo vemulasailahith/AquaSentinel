@@ -5,6 +5,10 @@ import java.util.Locale;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sample.AquaSentinel.DTO.Request.ResolutionRequest;
@@ -24,6 +28,7 @@ import com.sample.AquaSentinel.repo.WaterIssueRepo;
 import com.sample.AquaSentinel.repo.WorkOrderRepo;
 
 @Service
+@Validated
 public class WorkOrderService {
 
     private static final String RESOLVED = "RESOLVED";
@@ -47,15 +52,17 @@ public class WorkOrderService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('TECHNICIAN') and #technician.email == authentication.name")
     public WorkOrderResponse updateStatus(Long workOrderId,
-                                          WorkOrderStatusRequest request,
+                                          @NotNull @Valid WorkOrderStatusRequest request,
                                           User technician) {
         WorkOrder workOrder = getWorkOrder(workOrderId);
         requireAssignedTechnician(workOrder, technician);
+        requireConsistentStatus(workOrder);
 
         String requestedStatus = request.getStatus().trim().toUpperCase(Locale.ROOT);
         String currentStatus = workOrder.getStatus();
-        if (!allowedTransition(currentStatus, requestedStatus)) {
+        if (!WorkflowRules.allowsStatusUpdate(currentStatus, requestedStatus)) {
             throw new ConflictException(
                     "Invalid work-order status transition from "
                             + currentStatus + " to " + requestedStatus);
@@ -74,12 +81,14 @@ public class WorkOrderService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('TECHNICIAN') and #technician.email == authentication.name")
     public PageResponse<WorkOrderResponse> listMine(User technician, int page, int size) {
         return PageResponse.from(workOrderRepo.findByTechnicianId(technician.getId(),
                 IssueService.pageRequest(page, size)).map(issueService::toWorkOrderResponse));
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'COORDINATOR') and #viewer.email == authentication.name")
     public WorkOrderResponse detail(Long workOrderId, User viewer) {
         WorkOrder workOrder = getWorkOrder(workOrderId);
         if (viewer.getRole() != Role.COORDINATOR) {
@@ -92,11 +101,13 @@ public class WorkOrderService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('TECHNICIAN') and #technician.email == authentication.name")
     public ResolutionResponse resolve(Long workOrderId,
-                                      ResolutionRequest request,
+                                      @NotNull @Valid ResolutionRequest request,
                                       User technician) {
         WorkOrder workOrder = getWorkOrder(workOrderId);
         requireAssignedTechnician(workOrder, technician);
+        requireConsistentStatus(workOrder);
 
         if (RESOLVED.equals(workOrder.getStatus())
                 || resolutionRepo.existsByWorkOrderId(workOrderId)) {
@@ -118,12 +129,23 @@ public class WorkOrderService {
         LocalDateTime resolvedAt = request.getResolvedAt() == null
                 ? LocalDateTime.now()
                 : request.getResolvedAt();
+        if (workOrder.getIssue().getObservedAt() != null
+                && resolvedAt.isBefore(workOrder.getIssue().getObservedAt())) {
+            throw new UnprocessableEntityException("Resolution time cannot precede observation time");
+        }
+        eventRepo.findFirstByIssueIdAndNewStatusOrderByCreatedAtAsc(
+                workOrder.getIssue().getId(), "ACCEPTED").ifPresent(acceptance -> {
+                    if (resolvedAt.isBefore(acceptance.getCreatedAt())) {
+                        throw new UnprocessableEntityException("Resolution time cannot precede work acceptance");
+                    }
+                });
+        String evidenceUrl = WorkflowRules.evidenceUrl(request.getEvidenceUrl());
 
         Resolution resolution = new Resolution();
         resolution.setWorkOrder(workOrder);
         resolution.setRepairNotes(request.getRepairNotes().trim());
         resolution.setResolvedAt(resolvedAt);
-        resolution.setEvidenceUrl(request.getEvidenceUrl().trim());
+        resolution.setEvidenceUrl(evidenceUrl);
         resolution = resolutionRepo.save(resolution);
 
         workOrder.setResolution(resolution);
@@ -147,6 +169,7 @@ public class WorkOrderService {
     }
 
     private WorkOrder getWorkOrder(Long workOrderId) {
+        WorkflowRules.requirePositiveId(workOrderId);
         return workOrderRepo.findById(workOrderId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Work order " + workOrderId + " was not found"));
@@ -160,23 +183,10 @@ public class WorkOrderService {
         }
     }
 
-    private boolean allowedTransition(String current, String requested) {
-        if (current == null || requested == null) {
-            return false;
+    private void requireConsistentStatus(WorkOrder workOrder) {
+        if (!workOrder.getStatus().equals(workOrder.getIssue().getStatus())) {
+            throw new ConflictException("Issue and work-order statuses are inconsistent");
         }
-        if (RESOLVED.equals(current)) {
-            return false;
-        }
-        if (current.equals(requested)) {
-            return true;
-        }
-        return switch (current) {
-            case "ASSIGNED" -> Set.of("ACCEPTED").contains(requested);
-            case "ACCEPTED" -> Set.of("INSPECTING", "IN_PROGRESS").contains(requested);
-            case "INSPECTING" -> Set.of("IN_PROGRESS").contains(requested);
-            case "IN_PROGRESS" -> Set.of("IN_PROGRESS").contains(requested);
-            default -> false;
-        };
     }
 
     private void appendEvent(WaterIssue issue, User actor,

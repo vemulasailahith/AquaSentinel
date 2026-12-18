@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sample.AquaSentinel.DTO.Response.PerformanceResponse;
@@ -28,6 +29,7 @@ public class PerformanceService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('COORDINATOR')")
     public PerformanceResponse getServicePerformance() {
         List<WaterIssue> issues = issueRepo.findAll();
         long total = issues.size();

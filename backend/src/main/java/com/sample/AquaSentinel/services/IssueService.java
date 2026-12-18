@@ -1,12 +1,15 @@
 package com.sample.AquaSentinel.services;
 
 import java.time.LocalDateTime;
-import java.util.Locale;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sample.AquaSentinel.DTO.Request.AssignmentRequest;
@@ -27,6 +30,7 @@ import com.sample.AquaSentinel.repo.WaterIssueRepo;
 import com.sample.AquaSentinel.repo.WorkOrderRepo;
 
 @Service
+@Validated
 public class IssueService {
 
     private static final String OPEN = "OPEN";
@@ -50,7 +54,8 @@ public class IssueService {
     }
 
     @Transactional
-    public IssueResponse create(CreateIssueRequest request, User reporter) {
+    @PreAuthorize("hasRole('REPORTER') and #reporter.email == authentication.name")
+    public IssueResponse create(@NotNull @Valid CreateIssueRequest request, User reporter) {
         boolean hasCoordinates = request.getLatitude() != null
                 && request.getLongitude() != null;
         boolean hasAddress = request.getAddress() != null
@@ -66,7 +71,7 @@ public class IssueService {
 
         WaterIssue issue = new WaterIssue();
         issue.setReporter(reporter);
-        issue.setCategory(request.getCategory().trim());
+        issue.setCategory(WorkflowRules.value(request.getCategory(), WorkflowRules.Category.class, "Category"));
         issue.setDescription(request.getDescription().trim());
         issue.setLatitude(request.getLatitude());
         issue.setLongitude(request.getLongitude());
@@ -82,12 +87,14 @@ public class IssueService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('REPORTER') and #reporter.email == authentication.name")
     public PageResponse<IssueResponse> listMine(User reporter, int page, int size) {
         return PageResponse.from(issueRepo.findByReporterId(reporter.getId(),
                 pageRequest(page, size)).map(this::toResponse));
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("isAuthenticated() and #viewer.email == authentication.name")
     public IssueResponse detail(Long issueId, User viewer) {
         WaterIssue issue = getIssue(issueId);
         requireIssueAccess(issue, viewer);
@@ -95,6 +102,7 @@ public class IssueService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("isAuthenticated() and #viewer.email == authentication.name")
     public PageResponse<IssueEventResponse> history(Long issueId, User viewer, int page, int size) {
         WaterIssue issue = getIssue(issueId);
         requireIssueAccess(issue, viewer);
@@ -125,13 +133,14 @@ public class IssueService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('COORDINATOR')")
     public PageResponse<IssueResponse> search(String status, String area,
                                               int page, int size) {
         PageRequest pagination = pageRequest(page, size);
 
         String normalizedStatus = trimToNull(status);
         if (normalizedStatus != null) {
-            normalizedStatus = normalizedStatus.toUpperCase(Locale.ROOT);
+            normalizedStatus = WorkflowRules.value(normalizedStatus, WorkflowRules.IssueStatus.class, "Status");
         }
 
         Page<WaterIssue> result = issueRepo.search(
@@ -150,11 +159,12 @@ public class IssueService {
     }
 
     @Transactional
-    public IssueResponse triage(Long issueId, TriageIssueRequest request,
+    @PreAuthorize("hasRole('COORDINATOR') and #coordinator.email == authentication.name")
+    public IssueResponse triage(Long issueId, @NotNull @Valid TriageIssueRequest request,
                                 User coordinator) {
         WaterIssue issue = getIssue(issueId);
-        if (RESOLVED.equals(issue.getStatus())) {
-            throw new ConflictException("A resolved issue cannot be triaged");
+        if (RESOLVED.equals(issue.getStatus()) || DUPLICATE.equals(issue.getStatus())) {
+            throw new ConflictException("A resolved or duplicate issue cannot be triaged");
         }
         String priority = trimToNull(request.getPriority());
         Long duplicateIssueId = request.getDuplicateIssueId();
@@ -165,7 +175,7 @@ public class IssueService {
         }
 
         if (priority != null) {
-            issue.setPriority(priority.toUpperCase(Locale.ROOT));
+            issue.setPriority(WorkflowRules.value(priority, WorkflowRules.Priority.class, "Priority"));
         }
 
         if (duplicateIssueId != null) {
@@ -184,10 +194,6 @@ public class IssueService {
                 throw new ConflictException(
                         "A duplicate issue cannot be used as the canonical issue");
             }
-            if (RESOLVED.equals(issue.getStatus())) {
-                throw new ConflictException("A resolved issue cannot be triaged");
-            }
-
             issue.setDuplicateOfIssue(canonical);
             String oldStatus = issue.getStatus();
             issue.setStatus(DUPLICATE);
@@ -204,11 +210,12 @@ public class IssueService {
     }
 
     @Transactional
-    public WorkOrderResponse assign(Long issueId, AssignmentRequest request,
+    @PreAuthorize("hasRole('COORDINATOR') and #coordinator.email == authentication.name")
+    public WorkOrderResponse assign(Long issueId, @NotNull @Valid AssignmentRequest request,
                                     User coordinator) {
         WaterIssue issue = getIssue(issueId);
-        if (DUPLICATE.equals(issue.getStatus()) || RESOLVED.equals(issue.getStatus())) {
-            throw new ConflictException("This issue cannot receive a work order");
+        if (!OPEN.equals(issue.getStatus())) {
+            throw new ConflictException("Only an open issue can receive a work order");
         }
         if (workOrderRepo.findByIssueId(issueId).isPresent()) {
             throw new ConflictException("This issue already has a work order");
@@ -241,6 +248,7 @@ public class IssueService {
     }
 
     public WaterIssue getIssue(Long issueId) {
+        WorkflowRules.requirePositiveId(issueId);
         return issueRepo.findById(issueId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Issue " + issueId + " was not found"));

@@ -1,6 +1,10 @@
 package com.sample.AquaSentinel.services;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sample.AquaSentinel.DTO.Request.FeedbackRequest;
@@ -11,6 +15,7 @@ import com.sample.AquaSentinel.models.WaterIssue;
 import com.sample.AquaSentinel.repo.FeedbackRepo;
 
 @Service
+@Validated
 public class FeedbackService {
 
     private final FeedbackRepo feedbackRepo;
@@ -23,7 +28,8 @@ public class FeedbackService {
     }
 
     @Transactional
-    public FeedbackResponse create(Long issueId, FeedbackRequest request,
+    @PreAuthorize("hasRole('REPORTER') and #reporter.email == authentication.name")
+    public FeedbackResponse create(Long issueId, @NotNull @Valid FeedbackRequest request,
                                    User reporter) {
         WaterIssue issue = issueService.getIssue(issueId);
         if (!reporter.getId().equals(issue.getReporter().getId())) {

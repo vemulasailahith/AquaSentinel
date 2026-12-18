@@ -2,7 +2,7 @@
 
 Work through these actions in order. Check an item off when it is implemented and verified.
 
-Backend workflow checkpoint: the API workflow and access checks are covered by 19 passing tests using an isolated H2 database. Next, build the React/Vite forms and role dashboards. MySQL schema execution and frontend verification remain separate delivery checks.
+Backend workflow checkpoint: the API workflow, validation, ownership, role permissions, and status-transition rules are covered by 33 passing tests using an isolated H2 database. Next, build the React/Vite forms and role dashboards. MySQL schema execution and frontend verification remain separate delivery checks.
 
 ## Build the application
 
@@ -11,7 +11,7 @@ Backend workflow checkpoint: the API workflow and access checks are covered by 1
 - [ ] Add the React/Vite frontend forms for registration, login, issue reporting, triage, assignment, repair updates, and feedback.
 - [ ] Build role-specific reporter, coordinator, and technician dashboards.
 - [ ] Connect frontend forms and dashboards to the Spring Boot REST APIs.
-- [ ] Enforce input validation, role permissions, ownership checks, and allowed status transitions.
+- [x] Enforce input validation, role permissions, ownership checks, and allowed status transitions.
 - [x] Return consistent, meaningful error responses for invalid input, forbidden actions, conflicts, and missing records.
 - [x] Configure and run the application against a test database; verify create, read, update, and relationship behavior through the API.
 - [x] Add automated tests for the main workflow, validation, persistence, and role-based access.
@@ -37,7 +37,8 @@ Backend workflow checkpoint: the API workflow and access checks are covered by 1
 - [x] Prevent duplicate-link chains and duplicate marking of issues with existing work orders.
 - [ ] Expose canonical repair progress to reporters of duplicate issues.
 - [ ] Define reopening and repeated repair rules.
-- [ ] Finalize and enforce category, priority, and status vocabularies, and add optimistic locking for concurrent updates.
+- [x] Define and enforce category, priority, and status vocabularies (see `testing.md` for the implemented API rules).
+- [ ] Add optimistic locking for concurrent updates.
 - [ ] Run the manual workflow against MySQL and verify the SQL schema and existing-database upgrades.
 - [ ] Add due-date and overdue work-order handling.
 - [ ] Add persistent notifications and delivery retries if required by the product.

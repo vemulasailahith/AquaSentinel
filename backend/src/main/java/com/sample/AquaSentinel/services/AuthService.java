@@ -6,6 +6,9 @@ import java.nio.charset.StandardCharsets;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sample.AquaSentinel.DTO.Request.RegisterRequest;
@@ -20,6 +23,7 @@ import com.sample.AquaSentinel.repo.EmailVerificationRepo;
 import com.sample.AquaSentinel.repo.UserRepo;
 
 @Service
+@Validated
 public class AuthService {
 
     private final UserRepo userRepo;
@@ -43,7 +47,7 @@ public class AuthService {
 
     // Register user and send OTP
     @Transactional
-    public String register(RegisterRequest request) {
+    public String register(@NotNull @Valid RegisterRequest request) {
 
         if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new BadRequestException("Password must contain at most 72 UTF-8 bytes");
@@ -67,7 +71,7 @@ public class AuthService {
 
     // Verify OTP and complete registration
     @Transactional
-    public String verifyOtp(VerifyOtpRequest request) {
+    public String verifyOtp(@NotNull @Valid VerifyOtpRequest request) {
 
         EmailVerification verification =
                 otpService.verifyOtp(
@@ -97,7 +101,10 @@ public class AuthService {
         return "Registration completed successfully";
     }
 
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(@NotNull @Valid LoginRequest request) {
+        if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new UnauthorizedException("Invalid email or password");
+        }
         User user = userRepo.findByEmail(normalizeEmail(request.getEmail()))
                 .orElseThrow(() -> new UnauthorizedException(
                         "Invalid email or password"));

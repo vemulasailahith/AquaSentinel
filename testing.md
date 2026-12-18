@@ -6,11 +6,39 @@ This guide covers local verification of the Spring Boot API implemented in `back
 
 From `backend`, run `./mvnw test` (Windows: `.\mvnw.cmd test`). If Maven is installed, `mvn test` works as well. The test classes activate the `test` profile automatically.
 
-The suite contains 19 tests: a context check and 18 API checks, including parameterized cases. Tests use an in-memory H2 database in MySQL compatibility mode, Hibernate-created tables, test JWT configuration, and a mocked email service. No MySQL server or SMTP connection is needed, and test data is separate from the application's configured MySQL database.
+The suite contains 33 tests: a context check and 32 workflow/security checks, including parameterized cases. Tests use an in-memory H2 database in MySQL compatibility mode, Hibernate-created tables, test JWT configuration, and a mocked email service. No MySQL server or SMTP connection is needed, and test data is separate from the application's configured MySQL database.
 
 `WorkflowApiTests` exercises real controllers, security filters, services, repositories, and committed database transactions through MockMvc. It verifies registration/OTP/login, role and ownership boundaries, issue submission, coordinator triage and assignment, technician queues and transitions, resolution, feedback, history, search, and performance reporting. Negative cases cover malformed/expired JWTs, invalid input, missing records, duplicate assignments and feedback, invalid duplicate links, and rejected operations leaving stored data unchanged. The tests capture generated OTPs through the mocked email service rather than exposing them in API responses.
 
 H2 does not validate the MySQL schema script or every MySQL-specific constraint. Run the manual steps below against a dedicated local MySQL database to verify the actual database and SMTP delivery.
+
+## Implemented validation and access rules
+
+Category and priority values are trimmed, case-insensitive inputs and are stored in uppercase. Categories are `PIPE_LEAK`, `TAP_LEAK`, `TANK_OVERFLOW`, and `OTHER`. Priorities are `LOW`, `MEDIUM`, `HIGH`, and `CRITICAL`. A priority is optional when reporting and can only be changed by a coordinator. Search status filters accept `OPEN`, `ASSIGNED`, `ACCEPTED`, `INSPECTING`, `IN_PROGRESS`, `RESOLVED`, and `DUPLICATE`. Unsupported categories, priorities, and nonblank status filters return `400`.
+
+Reports require a category, description, and either an address or both coordinates. Latitude must be between -90 and 90 and longitude between -180 and 180; non-finite coordinates are rejected. An explicit observation time cannot be in the future. An optional assignment due time must be in the future. Record identifiers must be positive.
+
+Description and repair notes allow at most 10,000 characters; progress notes and feedback comments allow at most 5,000. Addresses allow at most 255 characters. Evidence must be an absolute HTTP or HTTPS URL with a host, without embedded credentials, and at most 1,024 characters. Resolution requires nonblank repair notes and evidence; its completion time defaults to the server time, cannot be in the future, and cannot precede observation or the recorded work acceptance. Missing or invalid evidence and completion chronology return `422`; field length and future-time violations return `400`.
+
+Authentication comes from JWT validation and the current database role. Reporter ownership and technician assignment are checked before exposing details/history or accepting work and feedback. Public registration always creates a reporter. Role and actor-identity checks also protect service operations, and service calls validate request DTOs. Invalid credentials and missing/invalid JWTs return `401`; insufficient permissions return `403`.
+
+| Current state | Allowed status PATCH values | Resolution endpoint |
+| --- | --- | --- |
+| `ASSIGNED` | `ACCEPTED` | Not allowed (`422`). |
+| `ACCEPTED` | `ACCEPTED`, `INSPECTING`, `IN_PROGRESS` | Allowed with valid completion data. |
+| `INSPECTING` | `INSPECTING`, `IN_PROGRESS` | Allowed with valid completion data. |
+| `IN_PROGRESS` | `IN_PROGRESS` | Allowed with valid completion data. |
+| `RESOLVED` | None | Already resolved (`409`). |
+
+Repeating an active status records another progress note. `RESOLVED` is only set by the resolution endpoint. Backward transitions, skipped acceptance, unknown status updates, and updates to inconsistent issue/work-order states return `409`. Each successful work update changes both statuses and appends history in one transaction. The automated transition test checks all 45 combinations of five work-order states and nine requested states, including unchanged storage and history for rejected requests.
+
+Only `OPEN` issues can receive a first assignment. Resolved and duplicate reports cannot be triaged. Existing work orders prevent duplicate marking, and canonical issues cannot become duplicates while other reports reference them. Feedback is limited to one submission by the original reporter after resolution. Concurrent-update locking remains a separate pending task; these checks do not provide optimistic concurrency control.
+
+The `Resolution.evidenceUrl` JPA mapping now matches the SQL schema's 1,024-character column. Existing databases with a shorter column need this update before accepting longer evidence URLs:
+
+```sql
+ALTER TABLE resolutions MODIFY COLUMN evidence_url VARCHAR(1024);
+```
 
 ## 1. Start the prerequisites
 

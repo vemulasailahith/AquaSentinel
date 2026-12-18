@@ -30,6 +30,7 @@ public class Resolution {
     @Column(nullable = false)
     private LocalDateTime resolvedAt;
 
+    @Column(length = 1024)
     private String evidenceUrl;
 
     public Resolution() {

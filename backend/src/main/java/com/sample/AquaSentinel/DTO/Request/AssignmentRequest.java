@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Future;
 
 public class AssignmentRequest {
 
@@ -11,6 +12,7 @@ public class AssignmentRequest {
     @Positive
     private Long technicianId;
 
+    @Future(message = "Due time must be in the future")
     private LocalDateTime dueAt;
 
     public Long getTechnicianId() {

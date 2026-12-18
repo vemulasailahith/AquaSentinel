@@ -4,11 +4,13 @@ package com.sample.AquaSentinel.DTO.Request;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public class VerifyOtpRequest {
 
     @Email
     @NotBlank
+    @Size(max = 255, message = "Email must contain at most 255 characters")
     private String email;
 
     @NotBlank

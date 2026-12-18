@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.PastOrPresent;
 
 public class CreateIssueRequest {
 
@@ -14,6 +15,7 @@ public class CreateIssueRequest {
     private String category;
 
     @NotBlank(message = "Description is required")
+    @Size(max = 10000, message = "Description must contain at most 10000 characters")
     private String description;
 
     @DecimalMin(value = "-90.0", message = "Latitude must be between -90 and 90")
@@ -27,6 +29,7 @@ public class CreateIssueRequest {
     @Size(max = 255, message = "Address must contain at most 255 characters")
     private String address;
 
+    @PastOrPresent(message = "Observation time cannot be in the future")
     private LocalDateTime observedAt;
 
     public String getCategory() {

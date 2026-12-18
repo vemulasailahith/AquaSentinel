@@ -2,6 +2,7 @@ package com.sample.AquaSentinel.controllers;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import jakarta.validation.ConstraintViolationException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +25,19 @@ import com.sample.AquaSentinel.services.UnprocessableEntityException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Object> handleConstraints(ConstraintViolationException exception,
+                                                    WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "One or more fields are invalid");
+        Map<String, String> errors = new LinkedHashMap<>();
+        exception.getConstraintViolations().forEach(violation ->
+                errors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage()));
+        problem.setProperty("errors", errors);
+        return handleExceptionInternal(exception, problem, new HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+    }
 
     @ExceptionHandler({BadRequestException.class, ConflictException.class,
             ForbiddenOperationException.class, ResourceNotFoundException.class,

@@ -1,6 +1,7 @@
 package com.sample.AquaSentinel;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +25,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.context.support.TestExecutionEvent;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,6 +39,9 @@ import com.sample.AquaSentinel.models.User;
 import com.sample.AquaSentinel.repo.EmailVerificationRepo;
 import com.sample.AquaSentinel.repo.UserRepo;
 import com.sample.AquaSentinel.services.EmailService;
+import com.sample.AquaSentinel.services.IssueService;
+import com.sample.AquaSentinel.DTO.Request.CreateIssueRequest;
+import jakarta.validation.ConstraintViolationException;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -59,6 +67,7 @@ class WorkflowApiTests {
     @Autowired UserRepo users;
     @Autowired EmailVerificationRepo verifications;
     @Autowired JwtService jwt;
+    @Autowired IssueService issueService;
     @MockitoBean EmailService email;
 
     private final Map<String, String> otps = new HashMap<>();
@@ -312,6 +321,201 @@ class WorkflowApiTests {
         call("GET", "/v3/api-docs", null, null, 200)
                 .andExpect(jsonPath("$.paths['/api/issues/mine']").exists());
         call("GET", "/swagger-ui/index.html", null, null, 200);
+    }
+
+    @Test
+    void controlledValuesNormalizeAndRejectUnsupportedInput() throws Exception {
+        call("POST", "/api/issues", reporterToken,
+                ISSUE.replace("PIPE_LEAK", " pipe_leak "), 201)
+                .andExpect(jsonPath("$.category").value("PIPE_LEAK"));
+        for (String category : new String[]{"TAP_LEAK", "TANK_OVERFLOW", "OTHER"}) {
+            call("POST", "/api/issues", reporterToken, ISSUE.replace("PIPE_LEAK", category), 201);
+        }
+        long issue = createIssue();
+        for (String priority : new String[]{"LOW", "MEDIUM", "HIGH", "CRITICAL"}) {
+            call("PATCH", "/api/issues/" + issue + "/triage", coordinatorToken,
+                    "{\"priority\":\" " + priority.toLowerCase(java.util.Locale.ROOT) + " \"}", 200)
+                    .andExpect(jsonPath("$.priority").value(priority));
+        }
+        long eventCount = jdbc.queryForObject("select count(*) from issue_events", Long.class);
+        call("POST", "/api/issues", reporterToken, ISSUE.replace("PIPE_LEAK", "UNKNOWN"), 400);
+        call("PATCH", "/api/issues/" + issue + "/triage", coordinatorToken,
+                "{\"priority\":\"URGENT\"}", 400);
+        call("GET", "/api/issues?status=UNKNOWN", coordinatorToken, null, 400);
+        assertThat(jdbc.queryForObject("select count(*) from issue_events", Long.class)).isEqualTo(eventCount);
+        call("GET", "/api/issues/" + issue, reporterToken, null, 200)
+                .andExpect(jsonPath("$.priority").value("CRITICAL"));
+    }
+
+    @Test
+    void invalidDatesAndIdsDoNotCreateAssignmentsOrResolutions() throws Exception {
+        var invalidIssue = mapper.readTree(ISSUE).deepCopy();
+        ((tools.jackson.databind.node.ObjectNode) invalidIssue).put("observedAt", "2999-01-01T00:00:00");
+        call("POST", "/api/issues", reporterToken, mapper.writeValueAsString(invalidIssue), 400)
+                .andExpect(jsonPath("$.errors.observedAt").exists());
+        long issue = createIssue();
+        call("POST", "/api/issues/" + issue + "/assignments", coordinatorToken,
+                "{\"technicianId\":" + technician.getId() + ",\"dueAt\":\"2000-01-01T00:00:00\"}", 400)
+                .andExpect(jsonPath("$.errors.dueAt").exists());
+        for (String id : new String[]{"0", "-1"}) {
+            call("GET", "/api/issues/" + id, reporterToken, null, 400);
+            call("GET", "/api/work-orders/" + id, technicianToken, null, 400);
+            call("POST", "/api/issues/" + issue + "/assignments", coordinatorToken,
+                    "{\"technicianId\":" + id + "}", 400);
+            call("PATCH", "/api/issues/" + issue + "/triage", coordinatorToken,
+                    "{\"duplicateIssueId\":" + id + "}", 400);
+        }
+        assertThat(jdbc.queryForObject("select count(*) from work_orders", Long.class)).isZero();
+        long work = assign(issue);
+        update(work, "ACCEPTED", technicianToken, 200);
+        var completion = (tools.jackson.databind.node.ObjectNode) mapper.readTree(RESOLUTION);
+        completion.put("resolvedAt", "2999-01-01T00:00:00");
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken,
+                mapper.writeValueAsString(completion), 400);
+        completion.put("resolvedAt", "2000-01-01T00:00:00");
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken,
+                mapper.writeValueAsString(completion), 422);
+        // A completion after observation but before work acceptance is also invalid.
+        jdbc.update("update water_issues set observed_at=? where id=?", LocalDateTime.now().minusDays(2), issue);
+        completion.put("resolvedAt", LocalDateTime.now().minusDays(1).toString());
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken,
+                mapper.writeValueAsString(completion), 422);
+        assertThat(jdbc.queryForObject("select count(*) from resolutions", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("select status from work_orders where id=?", String.class, work))
+                .isEqualTo("ACCEPTED");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"javascript:alert(1)", "file:///repair.jpg", "/repair.jpg",
+            "https://", "https://user:password@example.com/repair.jpg", "https://exa mple.com/repair.jpg"})
+    void invalidEvidenceDoesNotResolveWork(String evidence) throws Exception {
+        long issue = createIssue();
+        long work = assign(issue);
+        update(work, "ACCEPTED", technicianToken, 200);
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken,
+                mapper.writeValueAsString(Map.of("repairNotes", "Fixed", "evidenceUrl", evidence)), 422);
+        assertThat(jdbc.queryForObject("select count(*) from resolutions", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("select status from water_issues where id=?", String.class, issue))
+                .isEqualTo("ACCEPTED");
+    }
+
+    @Test
+    void excessiveTextIsRejectedBeforePersistence() throws Exception {
+        var issueBody = (tools.jackson.databind.node.ObjectNode) mapper.readTree(ISSUE);
+        issueBody.put("description", "x".repeat(10001));
+        call("POST", "/api/issues", reporterToken, mapper.writeValueAsString(issueBody), 400);
+        long issue = createIssue();
+        long work = assign(issue);
+        call("PATCH", "/api/work-orders/" + work + "/status", technicianToken,
+                mapper.writeValueAsString(Map.of("status", "ACCEPTED", "note", "x".repeat(5001))), 400);
+        update(work, "ACCEPTED", technicianToken, 200);
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken,
+                mapper.writeValueAsString(Map.of("repairNotes", "x".repeat(10001),
+                        "evidenceUrl", "https://example.com/repair.jpg")), 400);
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken,
+                mapper.writeValueAsString(Map.of("repairNotes", "Fixed",
+                        "evidenceUrl", "https://example.com/" + "x".repeat(1024))), 422);
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken, RESOLUTION, 201);
+        call("POST", "/api/issues/" + issue + "/feedback", reporterToken,
+                mapper.writeValueAsString(Map.of("rating", 5, "comment", "x".repeat(5001))), 400);
+        assertThat(jdbc.queryForObject("select count(*) from feedback", Long.class)).isZero();
+    }
+
+    @Test
+    void statusTransitionMatrixRejectsBackwardSkippedAndTerminalUpdates() throws Exception {
+        Map<String, Set<String>> allowed = Map.of(
+                "ASSIGNED", Set.of("ACCEPTED"),
+                "ACCEPTED", Set.of("ACCEPTED", "INSPECTING", "IN_PROGRESS"),
+                "INSPECTING", Set.of("INSPECTING", "IN_PROGRESS"),
+                "IN_PROGRESS", Set.of("IN_PROGRESS"),
+                "RESOLVED", Set.of());
+        long issue = createIssue();
+        long work = assign(issue);
+        for (var entry : allowed.entrySet()) {
+            for (String requested : new String[]{"ASSIGNED", "ACCEPTED", "INSPECTING", "IN_PROGRESS",
+                    "RESOLVED", "OPEN", "DUPLICATE", "REOPENED", "UNKNOWN"}) {
+                jdbc.update("update work_orders set status=? where id=?", entry.getKey(), work);
+                jdbc.update("update water_issues set status=? where id=?", entry.getKey(), issue);
+                long events = jdbc.queryForObject("select count(*) from issue_events", Long.class);
+                boolean accepted = entry.getValue().contains(requested);
+                update(work, requested, technicianToken, accepted ? 200 : 409);
+                String expected = accepted ? requested : entry.getKey();
+                assertThat(jdbc.queryForObject("select status from work_orders where id=?", String.class, work))
+                        .as("%s -> %s", entry.getKey(), requested).isEqualTo(expected);
+                assertThat(jdbc.queryForObject("select status from water_issues where id=?", String.class, issue))
+                        .isEqualTo(expected);
+                assertThat(jdbc.queryForObject("select count(*) from issue_events", Long.class))
+                        .isEqualTo(events + (accepted ? 1 : 0));
+            }
+        }
+    }
+
+    @Test
+    void inconsistentStatesCannotBeOverwrittenByTechnician() throws Exception {
+        long issue = createIssue();
+        long work = assign(issue);
+        jdbc.update("update water_issues set status='DUPLICATE' where id=?", issue);
+        update(work, "ACCEPTED", technicianToken, 409);
+        call("POST", "/api/work-orders/" + work + "/resolution", technicianToken, RESOLUTION, 409);
+        assertThat(jdbc.queryForObject("select status from water_issues where id=?", String.class, issue))
+                .isEqualTo("DUPLICATE");
+        jdbc.update("update water_issues set status='ACCEPTED' where id=?", issue);
+        jdbc.update("delete from work_orders where id=?", work);
+        call("POST", "/api/issues/" + issue + "/assignments", coordinatorToken,
+                "{\"technicianId\":" + technician.getId() + "}", 409);
+    }
+
+    @Test
+    void roleMatrixProtectsEveryPrivilegedWriteAndReportingEndpoint() throws Exception {
+        long issue = createIssue();
+        long work = assign(issue);
+        for (String token : new String[]{reporterToken, technicianToken}) {
+            call("PATCH", "/api/issues/" + issue + "/triage", token, "{\"priority\":\"LOW\"}", 403);
+            call("POST", "/api/issues/" + issue + "/assignments", token,
+                    "{\"technicianId\":" + technician.getId() + "}", 403);
+            call("GET", "/api/reports/service-performance", token, null, 403);
+        }
+        for (String token : new String[]{coordinatorToken, technicianToken}) {
+            call("POST", "/api/issues/" + issue + "/feedback", token, "{\"rating\":5}", 403);
+        }
+        for (String token : new String[]{reporterToken, coordinatorToken}) {
+            update(work, "ACCEPTED", token, 403);
+            call("POST", "/api/work-orders/" + work + "/resolution", token, RESOLUTION, 403);
+        }
+        call("GET", "/api/issues/" + issue + "/history", otherReporterToken, null, 403);
+        call("GET", "/api/issues/" + issue, otherTechnicianToken, null, 403);
+        // Authorities come from the stored role on each request, even for an older JWT.
+        reporter.setRole(Role.TECHNICIAN);
+        users.save(reporter);
+        call("POST", "/api/issues", reporterToken, ISSUE, 403);
+    }
+
+    @Test
+    @WithMockUser(username = "reporter@example.com", roles = "REPORTER",
+            setupBefore = TestExecutionEvent.TEST_EXECUTION)
+    void serviceCallsEnforceRoleIdentityAndInputValidation() {
+        // These calls bypass controllers and the HTTP security rules.
+        assertThatThrownBy(() -> issueService.search(null, null, 0, 20))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> issueService.listMine(otherReporter, 0, 20))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> issueService.create(new CreateIssueRequest(), reporter))
+                .isInstanceOf(ConstraintViolationException.class);
+        assertThat(jdbc.queryForObject("select count(*) from water_issues", Long.class)).isZero();
+    }
+
+    @Test
+    void oversizedPasswordsAndNonFiniteCoordinatesReturnClientErrors() throws Exception {
+        call("POST", "/api/auth/register", null, mapper.writeValueAsString(Map.of(
+                "name", "Reporter", "email", "new@example.com", "password", "é".repeat(37))), 400);
+        call("POST", "/api/auth/login", null, mapper.writeValueAsString(Map.of(
+                "email", reporter.getEmail(), "password", "x".repeat(73))), 401);
+        for (String value : new String[]{"NaN", "Infinity", "-Infinity"}) {
+            call("POST", "/api/issues", reporterToken,
+                    ISSUE.replace("17.385", "\"" + value + "\""), 400);
+        }
+        assertThat(verifications.findByEmail("new@example.com")).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from water_issues", Long.class)).isZero();
     }
 
     private void triageDuplicate(long issue, long canonical, int expected) throws Exception {
