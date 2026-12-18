@@ -1,5 +1,7 @@
 # AquaSentinel Architecture
 
+This is a logical design, not an implementation inventory. Several diagrammed services and integrations are not implemented. See [SPECIFICATION_AUDIT.md](SPECIFICATION_AUDIT.md) for the current comparison with the original five-page specification.
+
 This document describes the logical architecture represented by the supplied AquaSentinel diagram. The system uses a React and Vite frontend, a Spring Boot REST backend, Spring Data JPA repositories, and separate database, file, and email storage services.
 
 ## Architecture diagram

@@ -2,6 +2,8 @@
 
 Report water loss, coordinate repairs, and follow every issue through resolution and feedback. The React/Vite frontend is integrated with a Spring Boot REST API and persistent database storage.
 
+**Specification status:** the tested workflow below is a subset of the original project requirements. The complete mandatory baseline is **not finished**. [SPECIFICATION_AUDIT.md](SPECIFICATION_AUDIT.md) maps all five PDF pages to code, missing features, technical mismatches, and acceptance evidence; [pending tasks.md](pending%20tasks.md) tracks the corrected mandatory scope.
+
 ## Working features
 
 - Registration with email OTP verification, JWT login, session expiry, and role-based workspaces.
@@ -63,8 +65,8 @@ Validation completed: 34 backend tests on H2, the same 34 tests against a separa
 
 For deployment, host `frontend/dist` with `/api` forwarded to Spring on the same origin. `npm run preview` is a local build preview, not production hosting.
 
-## Documentation and remaining release work
+## Documentation and remaining specification work
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [Workflow.md](Workflow.md), [testing.md](testing.md), and [pending tasks.md](pending%20tasks.md).
 
-File uploads/durable media storage, notifications, reassignment/reopening, concurrent-update locking, and deployment automation remain additional release work. Repair evidence currently uses a URL rather than an uploaded file.
+Required work still includes photo/evidence uploads, status and high-priority response alerts, reopening/history preservation, audit timestamps, report export, maps/charts and median/recurring-location analytics, required-stack alignment, configuration without real secrets in source, and the remaining acceptance/delivery evidence. Repair evidence currently uses a URL rather than an uploaded file. These are not all optional enhancements; see the audit for precise classifications. Existing tests cover the implemented subset and do not establish full specification compliance.

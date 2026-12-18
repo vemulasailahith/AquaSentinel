@@ -2,6 +2,8 @@
 
 This guide covers local verification of the Spring Boot API implemented in `backend`.
 
+**Coverage boundary:** this guide describes the implemented subset. [SPECIFICATION_AUDIT.md](SPECIFICATION_AUDIT.md) identifies mandatory gaps in functionality, technologies, security, and acceptance evidence. Existing browser runs used the H2 demo; a separate API suite passed on MySQL. These do not yet prove the PDF's complete browser-to-MySQL integration requirement. Missing upload, alert, reopen, export, concurrency, and reporting features have no passing acceptance tests.
+
 ## Automated verification
 
 From `backend`, run `./mvnw test` (Windows: `.\mvnw.cmd test`). If Maven is installed, `mvn test` works as well. The test classes activate the `test` profile automatically.
