@@ -21,6 +21,8 @@ const test = base.extend({
   },
 });
 
+test.skip(!process.env.LIVE_API, 'Set LIVE_API=1 to run real-backend workflow checks. Contract tests run separately.');
+
 const password = 'AquaDemo123!';
 async function login(page, role) {
   await page.goto('/');
