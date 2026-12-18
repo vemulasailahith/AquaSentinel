@@ -3,10 +3,12 @@ package com.sample.AquaSentinel.DTO.Request;
 import java.time.LocalDateTime;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 public class AssignmentRequest {
 
     @NotNull(message = "Technician id is required")
+    @Positive
     private Long technicianId;
 
     private LocalDateTime dueAt;

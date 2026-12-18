@@ -2,6 +2,16 @@
 
 This guide covers local verification of the Spring Boot API implemented in `backend`.
 
+## Automated verification
+
+From `backend`, run `./mvnw test` (Windows: `.\mvnw.cmd test`). If Maven is installed, `mvn test` works as well. The test classes activate the `test` profile automatically.
+
+The suite contains 19 tests: a context check and 18 API checks, including parameterized cases. Tests use an in-memory H2 database in MySQL compatibility mode, Hibernate-created tables, test JWT configuration, and a mocked email service. No MySQL server or SMTP connection is needed, and test data is separate from the application's configured MySQL database.
+
+`WorkflowApiTests` exercises real controllers, security filters, services, repositories, and committed database transactions through MockMvc. It verifies registration/OTP/login, role and ownership boundaries, issue submission, coordinator triage and assignment, technician queues and transitions, resolution, feedback, history, search, and performance reporting. Negative cases cover malformed/expired JWTs, invalid input, missing records, duplicate assignments and feedback, invalid duplicate links, and rejected operations leaving stored data unchanged. The tests capture generated OTPs through the mocked email service rather than exposing them in API responses.
+
+H2 does not validate the MySQL schema script or every MySQL-specific constraint. Run the manual steps below against a dedicated local MySQL database to verify the actual database and SMTP delivery.
+
 ## 1. Start the prerequisites
 
 Install Java 17 or later, MySQL, and Maven. Create the database with the schema script:
@@ -10,7 +20,17 @@ Install Java 17 or later, MySQL, and Maven. Create the database with the schema 
 mysql -u root -p < database/schema.sql
 ```
 
-Update `backend/src/main/resources/application.properties` with the local database connection, mail settings, and JWT configuration. Start the backend from the `backend` directory:
+Update `backend/src/main/resources/application.properties` with the local database connection, mail settings, and JWT configuration.
+
+For databases created with the earlier schema, widen the OTP column before testing registration (the stored BCrypt hash is 60 characters):
+
+```sql
+ALTER TABLE email_verifications MODIFY COLUMN otp VARCHAR(60) NOT NULL;
+```
+
+The `CREATE TABLE IF NOT EXISTS` statements in `schema.sql` do not upgrade an existing table.
+
+Start the backend from the `backend` directory:
 
 ```bash
 ./mvnw spring-boot:run
@@ -32,6 +52,8 @@ Springdoc exposes the generated documentation at:
 - OpenAPI JSON: `http://localhost:8085/v3/api-docs`
 
 The API uses bearer JWT authentication. Use the login endpoint to obtain a token, then send it as `Authorization: Bearer <token>` when testing protected endpoints.
+
+Swagger UI and its OpenAPI document can be opened before logging in.
 
 ## 3. Create test users
 
@@ -89,13 +111,20 @@ Use the relevant role token for each request.
 | Endpoint | Role | Successful status | Main failure statuses |
 | --- | --- | --- | --- |
 | `POST /api/issues` | Reporter | `201` | `400` |
+| `GET /api/issues/mine?page=0&size=20` | Reporter | `200` | `400`, `403` |
+| `GET /api/issues/{id}` | Owner, coordinator, or assigned technician | `200` | `403`, `404` |
+| `GET /api/issues/{id}/history?page=0&size=20` | Owner, coordinator, or assigned technician | `200` | `400`, `403`, `404` |
 | `GET /api/issues?status=OPEN&area=&page=0&size=20` | Coordinator | `200` | `403` |
 | `PATCH /api/issues/{id}/triage` | Coordinator | `200` | `400`, `403`, `409` |
 | `POST /api/issues/{id}/assignments` | Coordinator | `201` | `400`, `403`, `409` |
+| `GET /api/work-orders/mine?page=0&size=20` | Technician | `200` | `400`, `403` |
+| `GET /api/work-orders/{id}` | Coordinator or assigned technician | `200` | `403`, `404` |
 | `PATCH /api/work-orders/{id}/status` | Assigned technician | `200` | `400`, `403`, `409` |
 | `POST /api/work-orders/{id}/resolution` | Assigned technician | `201` | `403`, `409`, `422` |
 | `POST /api/issues/{id}/feedback` | Reporting user | `201` | `400`, `403`, `409` |
 | `GET /api/reports/service-performance` | Coordinator | `200` | `403` |
+
+Protected endpoints return `401` for missing, malformed, or expired JWTs. Error responses use `application/problem+json` with `type`, `title`, `status`, and `detail`. Field validation errors also include an `errors` object keyed by field name. Pagination accepts `page >= 0` and `size` from 1 to 100. Personal queues only return records owned by or assigned to the authenticated user.
 
 ### Create an issue
 
@@ -147,7 +176,7 @@ Link a duplicate report with either `duplicateIssueId` or `duplicateOfIssueId`:
 }
 ```
 
-Self-links and links to another duplicate issue return `409`.
+Self-links, links to another duplicate issue, and attempts to turn a canonical issue with linked reports into a duplicate return `409`. Issues with work orders cannot be marked as duplicates. Resolved issues cannot be triaged.
 
 ### Assign and update a work order
 
@@ -239,4 +268,4 @@ Run the project checks after code changes:
 ./mvnw test
 ```
 
-The repository currently has only the generated Spring context test. Add endpoint tests before treating the API as production-ready.
+The automated suite covers the primary API workflow and its main failure cases. Manual MySQL/SMTP checks, frontend integration, concurrent-update handling, file uploads, and the remaining release work in `pending tasks.md` still require verification.

@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS email_verifications (
     id BIGINT NOT NULL AUTO_INCREMENT,
     email VARCHAR(255) NOT NULL,
-    otp VARCHAR(20) NOT NULL,
+    otp VARCHAR(60) NOT NULL,
     expiry_time DATETIME NOT NULL,
     name VARCHAR(120) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,

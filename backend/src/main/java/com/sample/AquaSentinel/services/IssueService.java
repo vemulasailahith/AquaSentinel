@@ -13,6 +13,7 @@ import com.sample.AquaSentinel.DTO.Request.AssignmentRequest;
 import com.sample.AquaSentinel.DTO.Request.CreateIssueRequest;
 import com.sample.AquaSentinel.DTO.Request.TriageIssueRequest;
 import com.sample.AquaSentinel.DTO.Response.IssueResponse;
+import com.sample.AquaSentinel.DTO.Response.IssueEventResponse;
 import com.sample.AquaSentinel.DTO.Response.PageResponse;
 import com.sample.AquaSentinel.DTO.Response.WorkOrderResponse;
 import com.sample.AquaSentinel.Enums.Role;
@@ -81,14 +82,52 @@ public class IssueService {
     }
 
     @Transactional(readOnly = true)
+    public PageResponse<IssueResponse> listMine(User reporter, int page, int size) {
+        return PageResponse.from(issueRepo.findByReporterId(reporter.getId(),
+                pageRequest(page, size)).map(this::toResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public IssueResponse detail(Long issueId, User viewer) {
+        WaterIssue issue = getIssue(issueId);
+        requireIssueAccess(issue, viewer);
+        return toResponse(issue);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<IssueEventResponse> history(Long issueId, User viewer, int page, int size) {
+        WaterIssue issue = getIssue(issueId);
+        requireIssueAccess(issue, viewer);
+        pageRequest(page, size);
+        return PageResponse.from(eventRepo.findByIssueId(issueId,
+                PageRequest.of(page, size, Sort.by("createdAt", "id"))).map(event ->
+                new IssueEventResponse(event.getId(),
+                        event.getActor() == null ? null : event.getActor().getId(),
+                        event.getOldStatus(), event.getNewStatus(), event.getNote(), event.getCreatedAt())));
+    }
+
+    private void requireIssueAccess(WaterIssue issue, User viewer) {
+        boolean allowed = viewer.getRole() == Role.COORDINATOR
+                || (viewer.getRole() == Role.REPORTER
+                    && viewer.getId().equals(issue.getReporter().getId()))
+                || (viewer.getRole() == Role.TECHNICIAN && issue.getWorkOrder() != null
+                    && viewer.getId().equals(issue.getWorkOrder().getTechnician().getId()));
+        if (!allowed) {
+            throw new ForbiddenOperationException("You cannot access this issue");
+        }
+    }
+
+    static PageRequest pageRequest(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new BadRequestException("Page must be zero or greater and size must be between 1 and 100");
+        }
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<IssueResponse> search(String status, String area,
                                               int page, int size) {
-        if (page < 0) {
-            throw new BadRequestException("Page must be zero or greater");
-        }
-        if (size < 1 || size > 100) {
-            throw new BadRequestException("Size must be between 1 and 100");
-        }
+        PageRequest pagination = pageRequest(page, size);
 
         String normalizedStatus = trimToNull(status);
         if (normalizedStatus != null) {
@@ -98,7 +137,7 @@ public class IssueService {
         Page<WaterIssue> result = issueRepo.search(
                 normalizedStatus,
                 trimToNull(area),
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+                pagination);
 
         return new PageResponse<>(
                 result.map(this::toResponse).getContent(),
@@ -114,6 +153,9 @@ public class IssueService {
     public IssueResponse triage(Long issueId, TriageIssueRequest request,
                                 User coordinator) {
         WaterIssue issue = getIssue(issueId);
+        if (RESOLVED.equals(issue.getStatus())) {
+            throw new ConflictException("A resolved issue cannot be triaged");
+        }
         String priority = trimToNull(request.getPriority());
         Long duplicateIssueId = request.getDuplicateIssueId();
 
@@ -127,6 +169,12 @@ public class IssueService {
         }
 
         if (duplicateIssueId != null) {
+            if (workOrderRepo.findByIssueId(issueId).isPresent()) {
+                throw new ConflictException("An issue with a work order cannot be marked as duplicate");
+            }
+            if (issueRepo.existsByDuplicateOfIssueId(issueId)) {
+                throw new ConflictException("An issue referenced by duplicates must remain canonical");
+            }
             if (issueId.equals(duplicateIssueId)) {
                 throw new ConflictException("An issue cannot duplicate itself");
             }

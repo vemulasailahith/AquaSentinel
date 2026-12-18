@@ -20,6 +20,7 @@ import com.sample.AquaSentinel.DTO.Request.FeedbackRequest;
 import com.sample.AquaSentinel.DTO.Request.TriageIssueRequest;
 import com.sample.AquaSentinel.DTO.Response.FeedbackResponse;
 import com.sample.AquaSentinel.DTO.Response.IssueResponse;
+import com.sample.AquaSentinel.DTO.Response.IssueEventResponse;
 import com.sample.AquaSentinel.DTO.Response.PageResponse;
 import com.sample.AquaSentinel.DTO.Response.WorkOrderResponse;
 import com.sample.AquaSentinel.Enums.Role;
@@ -64,6 +65,27 @@ public class IssueController {
         User coordinator = currentUserService.requireUser(authentication);
         currentUserService.requireRole(coordinator, Role.COORDINATOR);
         return ResponseEntity.ok(issueService.search(status, area, page, size));
+    }
+
+    @GetMapping("/mine")
+    public PageResponse<IssueResponse> myIssues(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size, Authentication authentication) {
+        User reporter = currentUserService.requireUser(authentication);
+        currentUserService.requireRole(reporter, Role.REPORTER);
+        return issueService.listMine(reporter, page, size);
+    }
+
+    @GetMapping("/{id}")
+    public IssueResponse detail(@PathVariable Long id, Authentication authentication) {
+        return issueService.detail(id, currentUserService.requireUser(authentication));
+    }
+
+    @GetMapping("/{id}/history")
+    public PageResponse<IssueEventResponse> history(@PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size, Authentication authentication) {
+        return issueService.history(id, currentUserService.requireUser(authentication), page, size);
     }
 
     @PatchMapping("/{id}/triage")

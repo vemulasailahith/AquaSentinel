@@ -5,10 +5,12 @@ import java.time.LocalDateTime;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class CreateIssueRequest {
 
     @NotBlank(message = "Category is required")
+    @Size(max = 80, message = "Category must contain at most 80 characters")
     private String category;
 
     @NotBlank(message = "Description is required")
@@ -22,6 +24,7 @@ public class CreateIssueRequest {
     @DecimalMax(value = "180.0", message = "Longitude must be between -180 and 180")
     private Double longitude;
 
+    @Size(max = 255, message = "Address must contain at most 255 characters")
     private String address;
 
     private LocalDateTime observedAt;

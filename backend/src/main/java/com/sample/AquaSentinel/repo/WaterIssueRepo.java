@@ -10,6 +10,10 @@ import com.sample.AquaSentinel.models.WaterIssue;
 
 public interface WaterIssueRepo extends JpaRepository<WaterIssue, Long> {
 
+    Page<WaterIssue> findByReporterId(Long reporterId, Pageable pageable);
+
+    boolean existsByDuplicateOfIssueId(Long issueId);
+
     @Query("""
             select i from WaterIssue i
             where (:status is null or i.status = :status)

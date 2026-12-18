@@ -26,9 +26,25 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(
                     SessionCreationPolicy.STATELESS))
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint((request, response, exception) -> {
+                    response.setStatus(401);
+                    response.setContentType("application/problem+json");
+                    response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Unauthorized\","
+                            + "\"status\":401,\"detail\":\"Authentication is required\"}");
+                })
+                .accessDeniedHandler((request, response, exception) -> {
+                    response.setStatus(403);
+                    response.setContentType("application/problem+json");
+                    response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Forbidden\","
+                            + "\"status\":403,\"detail\":\"Your role cannot perform this action\"}");
+                }))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/api/test", "/api/auth/**").permitAll()
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/issues").hasRole("REPORTER")
+                .requestMatchers(HttpMethod.GET, "/api/issues/mine").hasRole("REPORTER")
+                .requestMatchers(HttpMethod.GET, "/api/work-orders/mine").hasRole("TECHNICIAN")
                 .requestMatchers(HttpMethod.GET, "/api/issues").hasRole("COORDINATOR")
                 .requestMatchers(HttpMethod.PATCH, "/api/issues/*/triage").hasRole("COORDINATOR")
                 .requestMatchers(HttpMethod.POST, "/api/issues/*/assignments").hasRole("COORDINATOR")

@@ -1,8 +1,12 @@
 
 package com.sample.AquaSentinel.services;
 
+import java.util.Locale;
+import java.nio.charset.StandardCharsets;
+
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.sample.AquaSentinel.DTO.Request.RegisterRequest;
 import com.sample.AquaSentinel.DTO.Request.VerifyOtpRequest;
@@ -38,18 +42,23 @@ public class AuthService {
     }
 
     // Register user and send OTP
+    @Transactional
     public String register(RegisterRequest request) {
 
-        if (userRepo.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email is already registered");
+        if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException("Password must contain at most 72 UTF-8 bytes");
+        }
+        String email = normalizeEmail(request.getEmail());
+        if (userRepo.existsByEmail(email)) {
+            throw new ConflictException("Email is already registered");
         }
 
         String passwordHash =
                 passwordEncoder.encode(request.getPassword());
 
         otpService.generateAndSendOtp(
-                request.getName(),
-                request.getEmail(),
+                request.getName().trim(),
+                email,
                 passwordHash
         );
 
@@ -57,20 +66,21 @@ public class AuthService {
     }
 
     // Verify OTP and complete registration
+    @Transactional
     public String verifyOtp(VerifyOtpRequest request) {
 
         EmailVerification verification =
                 otpService.verifyOtp(
-                        request.getEmail(),
+                        normalizeEmail(request.getEmail()),
                         request.getOtp()
                 );
 
         if (verification == null) {
-            throw new RuntimeException("Invalid or expired OTP");
+            throw new BadRequestException("Invalid or expired OTP");
         }
 
         if (userRepo.existsByEmail(verification.getEmail())) {
-            throw new RuntimeException("Email is already registered");
+            throw new ConflictException("Email is already registered");
         }
 
         User user = new User();
@@ -88,7 +98,7 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
-        User user = userRepo.findByEmail(request.getEmail())
+        User user = userRepo.findByEmail(normalizeEmail(request.getEmail()))
                 .orElseThrow(() -> new UnauthorizedException(
                         "Invalid email or password"));
 
@@ -100,5 +110,9 @@ public class AuthService {
                 jwtService.generateToken(user),
                 "Login successful",
                 user.getRole().name());
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

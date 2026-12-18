@@ -13,14 +13,19 @@ public class EmailVerification {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(nullable = false, length = 60)
     private String otp;
 
+    @Column(nullable = false)
     private LocalDateTime expiryTime;
 
+    @Column(nullable = false, length = 120)
     private String name;
 
+    @Column(nullable = false)
     private String passwordHash;
 
     public EmailVerification() {

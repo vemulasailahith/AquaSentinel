@@ -11,6 +11,8 @@ import com.sample.AquaSentinel.DTO.Request.ResolutionRequest;
 import com.sample.AquaSentinel.DTO.Request.WorkOrderStatusRequest;
 import com.sample.AquaSentinel.DTO.Response.ResolutionResponse;
 import com.sample.AquaSentinel.DTO.Response.WorkOrderResponse;
+import com.sample.AquaSentinel.DTO.Response.PageResponse;
+import com.sample.AquaSentinel.Enums.Role;
 import com.sample.AquaSentinel.models.IssueEvent;
 import com.sample.AquaSentinel.models.Resolution;
 import com.sample.AquaSentinel.models.User;
@@ -68,6 +70,24 @@ public class WorkOrderService {
         issueRepo.save(issue);
         appendEvent(issue, technician, oldIssueStatus, requestedStatus,
                 request.getNote());
+        return issueService.toWorkOrderResponse(workOrder);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<WorkOrderResponse> listMine(User technician, int page, int size) {
+        return PageResponse.from(workOrderRepo.findByTechnicianId(technician.getId(),
+                IssueService.pageRequest(page, size)).map(issueService::toWorkOrderResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public WorkOrderResponse detail(Long workOrderId, User viewer) {
+        WorkOrder workOrder = getWorkOrder(workOrderId);
+        if (viewer.getRole() != Role.COORDINATOR) {
+            if (viewer.getRole() != Role.TECHNICIAN) {
+                throw new ForbiddenOperationException("You cannot access this work order");
+            }
+            requireAssignedTechnician(workOrder, viewer);
+        }
         return issueService.toWorkOrderResponse(workOrder);
     }
 
@@ -142,6 +162,9 @@ public class WorkOrderService {
 
     private boolean allowedTransition(String current, String requested) {
         if (current == null || requested == null) {
+            return false;
+        }
+        if (RESOLVED.equals(current)) {
             return false;
         }
         if (current.equals(requested)) {
