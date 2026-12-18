@@ -10,6 +10,8 @@ import com.sample.AquaSentinel.Enums.Role;
 import com.sample.AquaSentinel.models.User;
 import com.sample.AquaSentinel.repo.UserRepo;
 
+import java.util.List;
+
 /** Opt-in local accounts; never loaded in the normal or test profile. */
 @Configuration
 @Profile("demo & !test")
@@ -20,19 +22,38 @@ public class DemoConfig {
             var encoder = new BCryptPasswordEncoder();
             for (Role role : Role.values()) {
                 String email = role.name().toLowerCase(java.util.Locale.ROOT) + "@demo.aquasentinel.local";
-                if (!users.existsByEmail(email)) {
-                    User user = new User();
-                    user.setEmail(email);
-                    user.setName(switch (role) {
-                        case REPORTER -> "Alex Morgan";
-                        case COORDINATOR -> "Jordan Lee";
-                        case TECHNICIAN -> "Sam Taylor";
-                    });
-                    user.setRole(role);
-                    user.setPasswordHash(encoder.encode("AquaDemo123!"));
-                    users.save(user);
-                }
+                String name = switch (role) {
+                    case REPORTER -> "Alex Morgan";
+                    case COORDINATOR -> "Jordan Lee";
+                    case TECHNICIAN -> "Sam Taylor";
+                };
+                addIfMissing(users, encoder, name, email, role, "AquaDemo123!");
+            }
+
+            List<DemoAccount> coordinators = List.of(
+                    new DemoAccount("Lahith", "lahith@coordinator.com"),
+                    new DemoAccount("Mario", "mario@coordinator.com"),
+                    new DemoAccount("Yesubabu", "yesubabu@coordinator.com"),
+                    new DemoAccount("Bhanu", "bhanu@coordinator.com"));
+            for (DemoAccount account : coordinators) {
+                addIfMissing(users, encoder, account.name(), account.email(),
+                        Role.COORDINATOR, "coordinator");
             }
         };
     }
+
+    private static void addIfMissing(UserRepo users, BCryptPasswordEncoder encoder,
+                                     String name, String email, Role role, String password) {
+        if (users.existsByEmail(email)) {
+            return;
+        }
+        User user = new User();
+        user.setEmail(email);
+        user.setName(name);
+        user.setRole(role);
+        user.setPasswordHash(encoder.encode(password));
+        users.save(user);
+    }
+
+    private record DemoAccount(String name, String email) { }
 }

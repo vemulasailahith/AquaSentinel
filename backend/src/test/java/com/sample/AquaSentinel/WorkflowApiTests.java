@@ -559,6 +559,41 @@ class WorkflowApiTests {
         assertThat(jdbc.queryForObject("select count(*) from water_issues", Long.class)).isZero();
     }
 
+    @Test
+    void categoryLoginEnforcesRolePortalAndDashboardsReturnRoleBreakdowns() throws Exception {
+        call("POST", "/api/auth/login", null, mapper.writeValueAsString(Map.of(
+                "email", reporter.getEmail(), "password", PASSWORD, "role", "REPORTER")), 200)
+                .andExpect(jsonPath("$.role").value("REPORTER"));
+        call("POST", "/api/auth/login", null, mapper.writeValueAsString(Map.of(
+                "email", reporter.getEmail(), "password", PASSWORD, "role", "COORDINATOR")), 403);
+        call("POST", "/api/auth/login/coordinator", null, mapper.writeValueAsString(Map.of(
+                "email", "coordinator@example.com", "password", PASSWORD)), 200)
+                .andExpect(jsonPath("$.role").value("COORDINATOR"));
+        call("POST", "/api/auth/login/technician", null, mapper.writeValueAsString(Map.of(
+                "email", "coordinator@example.com", "password", PASSWORD)), 403);
+        call("POST", "/api/auth/login/unknown", null, mapper.writeValueAsString(Map.of(
+                "email", reporter.getEmail(), "password", PASSWORD)), 400);
+
+        long openIssue = createIssue();
+        long assignedIssue = createIssue();
+        assign(assignedIssue);
+        call("PATCH", "/api/issues/" + openIssue + "/triage", coordinatorToken,
+                "{\"priority\":\"CRITICAL\"}", 200);
+
+        call("GET", "/api/dashboard", reporterToken, null, 200)
+                .andExpect(jsonPath("$.role").value("REPORTER"))
+                .andExpect(jsonPath("$.breakdown.open").value(1))
+                .andExpect(jsonPath("$.breakdown.assigned").value(1));
+        call("GET", "/api/dashboard", coordinatorToken, null, 200)
+                .andExpect(jsonPath("$.role").value("COORDINATOR"))
+                .andExpect(jsonPath("$.breakdown.open").value(1))
+                .andExpect(jsonPath("$.breakdown.assigned").value(1))
+                .andExpect(jsonPath("$.breakdown.criticalActive").value(1));
+        call("GET", "/api/dashboard", technicianToken, null, 200)
+                .andExpect(jsonPath("$.role").value("TECHNICIAN"))
+                .andExpect(jsonPath("$.breakdown.assigned").value(1));
+    }
+
     private void triageDuplicate(long issue, long canonical, int expected) throws Exception {
         call("PATCH", "/api/issues/" + issue + "/triage", coordinatorToken,
                 "{\"duplicateIssueId\":" + canonical + "}", expected);

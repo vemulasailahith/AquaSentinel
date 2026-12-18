@@ -113,6 +113,17 @@ public class AuthService {
             throw new UnauthorizedException("Invalid email or password");
         }
 
+        if (request.getRole() != null && !request.getRole().isBlank()) {
+            Role expectedRole = Role.valueOf(
+                    WorkflowRules.value(request.getRole(), Role.class, "Login category"));
+            if (user.getRole() != expectedRole) {
+                throw new ForbiddenOperationException(
+                        "This account belongs to the "
+                                + user.getRole().name().toLowerCase(Locale.ROOT)
+                                + " portal. Please switch to the matching login section.");
+            }
+        }
+
         return new LoginResponse(
                 jwtService.generateToken(user),
                 "Login successful",

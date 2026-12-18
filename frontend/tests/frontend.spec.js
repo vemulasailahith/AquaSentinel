@@ -226,4 +226,56 @@ test('desktop and mobile pages have no serious accessibility violations or page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/mobile-workspace.png', fullPage: true });
 });
+
+test('category-specific login portals enforce role boundaries and route to distinct dashboards', async ({ page }) => {
+  await page.goto('/login');
+  const portalNav = page.getByRole('navigation', { name: 'Login category' });
+  await portalNav.getByRole('link', { name: /Coordinator/ }).click();
+  await expect(page).toHaveURL(/\/login\/coordinator$/);
+  await expect(page.getByRole('heading', { name: 'Coordinator sign in' })).toBeVisible();
+  await expect(page.getByText('Coordinator accounts are provisioned by a system administrator.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact))).toEqual([]);
+
+  // Reporter cannot sign in through Coordinator portal
+  await page.getByLabel('Email address').fill('reporter@demo.aquasentinel.local');
+  await page.getByLabel('Password', { exact: true }).fill('AquaDemo123!');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('reporter portal');
+
+  // Coordinator signs in through Coordinator portal -> Coordinator dashboard
+  await page.getByLabel('Email address').fill('coordinator@demo.aquasentinel.local');
+  await page.getByLabel('Password', { exact: true }).fill('AquaDemo123!');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/coordinator\/overview$/);
+  await expect(page.getByText('COORDINATOR OPERATIONS COMMAND')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Priority triage & assignment' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Field capacity & SLA snapshot' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  // Technician portal -> Technician dashboard
+  await page.getByRole('navigation', { name: 'Login category' }).getByRole('link', { name: /Technician/ }).click();
+  await expect(page).toHaveURL(/\/login\/technician$/);
+  await expect(page.getByRole('heading', { name: 'Technician sign in' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact))).toEqual([]);
+  await page.getByLabel('Email address').fill('technician@demo.aquasentinel.local');
+  await page.getByLabel('Password', { exact: true }).fill('AquaDemo123!');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/technician\/overview$/);
+  await expect(page.getByText('FIELD TECHNICIAN WORKSPACE')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Active field queue' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Field repair stages' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  // Reporter portal -> Reporter dashboard
+  await page.getByRole('navigation', { name: 'Login category' }).getByRole('link', { name: /Reporter/ }).click();
+  await expect(page).toHaveURL(/\/login\/reporter$/);
+  await expect(page.getByRole('heading', { name: 'Reporter sign in' })).toBeVisible();
+  await page.getByLabel('Email address').fill('reporter@demo.aquasentinel.local');
+  await page.getByLabel('Password', { exact: true }).fill('AquaDemo123!');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/reporter\/overview$/);
+  await expect(page.getByText('REPORTER COMMUNITY DASHBOARD')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your report pipeline' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resolved & feedback ready' })).toBeVisible();
+});
 function now() { return '2026-12-18T10:00:00'; }

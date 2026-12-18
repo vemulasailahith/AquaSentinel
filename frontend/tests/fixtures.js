@@ -41,6 +41,7 @@ export function createBackend() {
       if (body.password !== 'AquaDemo123!' && body.password !== 'ReporterPass123') return problem(401, 'Invalid email or password');
       const user = Object.values(people).find(u => u.email === body.email) || state.registered;
       if (!user || user.email !== body.email) return problem(401, 'Invalid email or password');
+      if (body.role && user.role !== body.role) return problem(403, `This account belongs to the ${user.role.toLowerCase()} portal. Please switch to the matching login section.`);
       return ok({ token: `token-${user.role}`, role: user.role });
     }
     if (p === '/api/auth/register') { state.pending = body; return { status: 200, body: 'OTP sent', contentType: 'text/plain' }; }
@@ -53,7 +54,38 @@ export function createBackend() {
     const user = people[role];
     if (!user) return problem(401, 'Authentication is required');
     if (p === '/api/users/me') return ok(state.registered && role === 'REPORTER' ? state.registered : user);
-    if (p === '/api/dashboard') return ok({ total: state.issues.length, active: state.issues.filter(i => !['RESOLVED', 'DUPLICATE'].includes(i.status)).length, resolved: state.issues.filter(i => i.status === 'RESOLVED').length, overdue: 1 });
+    if (p === '/api/dashboard') {
+      if (role === 'TECHNICIAN') {
+        return ok({
+          total: state.work.length,
+          active: state.work.filter(w => w.status !== 'RESOLVED').length,
+          resolved: state.work.filter(w => w.status === 'RESOLVED').length,
+          overdue: 0,
+          role: 'TECHNICIAN',
+          breakdown: {
+            assigned: state.work.filter(w => w.status === 'ASSIGNED').length,
+            accepted: state.work.filter(w => w.status === 'ACCEPTED').length,
+            inspecting: state.work.filter(w => w.status === 'INSPECTING').length,
+            inProgress: state.work.filter(w => w.status === 'IN_PROGRESS').length,
+            resolved: state.work.filter(w => w.status === 'RESOLVED').length,
+          },
+        });
+      }
+      return ok({
+        total: state.issues.length,
+        active: state.issues.filter(i => !['RESOLVED', 'DUPLICATE'].includes(i.status)).length,
+        resolved: state.issues.filter(i => i.status === 'RESOLVED').length,
+        overdue: role === 'COORDINATOR' ? 1 : 0,
+        role,
+        breakdown: {
+          open: state.issues.filter(i => i.status === 'OPEN').length,
+          assigned: state.issues.filter(i => i.status === 'ASSIGNED').length,
+          inProgress: state.issues.filter(i => ['ACCEPTED', 'INSPECTING', 'IN_PROGRESS'].includes(i.status)).length,
+          resolved: state.issues.filter(i => i.status === 'RESOLVED').length,
+          duplicates: state.issues.filter(i => i.status === 'DUPLICATE').length,
+        },
+      });
+    }
     if (p === '/api/users/technicians') return ok(pageOf([people.TECHNICIAN], url.searchParams));
     if (p === '/api/issues' && method === 'POST') {
       const issue = { ...body, id: state.issues.length + 1, reporterId: 1, status: 'OPEN', createdAt: now, observedAt: body.observedAt || now };

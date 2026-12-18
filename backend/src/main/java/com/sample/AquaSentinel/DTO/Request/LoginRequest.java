@@ -15,6 +15,9 @@ public class LoginRequest {
     @NotBlank(message = "Password is required")
     private String password;
 
+    @Size(max = 30, message = "Login category must contain at most 30 characters")
+    private String role;
+
     public String getEmail() {
         return email;
     }
@@ -29,6 +32,14 @@ public class LoginRequest {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 }
 

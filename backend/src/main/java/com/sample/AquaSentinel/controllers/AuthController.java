@@ -43,6 +43,14 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
+
+    @PostMapping("/login/{role}")
+    public ResponseEntity<LoginResponse> loginForRole(
+            @PathVariable String role,
+            @Valid @RequestBody LoginRequest request) {
+        request.setRole(role);
+        return ResponseEntity.ok(authService.login(request));
+    }
     @GetMapping("/test")
     public ResponseEntity<String> test() {
         return ResponseEntity.ok("AuthController is working!");

@@ -27,6 +27,15 @@ The opt-in demo binds to localhost and stores data in `backend/.local/` using a 
 | Reporter | `reporter@demo.aquasentinel.local` | `AquaDemo123!` |
 | Coordinator | `coordinator@demo.aquasentinel.local` | `AquaDemo123!` |
 | Technician | `technician@demo.aquasentinel.local` | `AquaDemo123!` |
+| Coordinator | `lahith@coordinator.com`, `mario@coordinator.com`, `yesubabu@coordinator.com`, `bhanu@coordinator.com` | `coordinator` |
+
+To seed those four accounts into the configured main MySQL database, run this once from `backend`:
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.profiles=seed-coordinators" "-Dspring-boot.run.arguments=--server.port=0"
+```
+
+This profile uses the main datasource settings and adds only missing accounts. Stop the process with `Ctrl+C` after `Coordinator account seeding completed.` appears. The normal application profile does not create these accounts automatically.
 
 From `frontend`, in another terminal:
 

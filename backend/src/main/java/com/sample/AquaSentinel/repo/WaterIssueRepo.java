@@ -27,6 +27,8 @@ public interface WaterIssueRepo extends JpaRepository<WaterIssue, Long> {
 
     long countByStatus(String status);
 
+    long countByPriorityAndStatusNotIn(String priority, java.util.Collection<String> statuses);
+
     long countByReporterId(Long reporterId);
 
     long countByReporterIdAndStatus(Long reporterId, String status);
