@@ -279,4 +279,19 @@ test('category-specific login portals enforce role boundaries and route to disti
   await expect(page.getByRole('heading', { name: 'Resolved & feedback ready' })).toBeVisible();
 });
 
+test('debounced search resets page and notifications support mark all as read', async ({ page, backend }) => {
+  await login(page, 'coordinator');
+  await page.goto('/coordinator/reports?page=1');
+  await page.getByLabel('Search reports').fill('Central');
+  await expect(page).toHaveURL(/search=Central/);
+  await expect(page).not.toHaveURL(/page=1/);
+  await expect(page.getByRole('row').filter({ hasText: 'Central Park' })).toBeVisible();
+
+  await page.goto('/coordinator/alerts');
+  await expect(page.getByRole('button', { name: 'Mark all as read' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mark all as read' }).click();
+  await expect(page.getByRole('button', { name: 'Mark all as read' })).toHaveCount(0);
+  expect(backend.state.alerts[0].readAt).toBeTruthy();
+});
+
 function now() { return '2026-12-18T10:00:00'; }

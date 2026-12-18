@@ -11,6 +11,9 @@ public class WorkOrderResponse {
     private LocalDateTime dueAt;
     private String status;
     private Long resolutionId;
+    private Long updatedById;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public Long getId() {
         return id;
@@ -67,4 +70,11 @@ public class WorkOrderResponse {
     public void setResolutionId(Long resolutionId) {
         this.resolutionId = resolutionId;
     }
+
+    public Long getUpdatedById() { return updatedById; }
+    public void setUpdatedById(Long updatedById) { this.updatedById = updatedById; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

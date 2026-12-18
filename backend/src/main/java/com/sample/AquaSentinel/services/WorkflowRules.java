@@ -4,13 +4,18 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Shared API vocabulary and lifecycle rules; persisted values remain strings. */
 public final class WorkflowRules {
 
+    private static final Pattern INTERNAL_MEDIA_PATH = Pattern.compile("^/api/media/[1-9][0-9]*/content$");
+
     public enum Category { PIPE_LEAK, TAP_LEAK, TANK_OVERFLOW, OTHER }
     public enum Priority { LOW, MEDIUM, HIGH, CRITICAL }
-    public enum IssueStatus { OPEN, ASSIGNED, ACCEPTED, INSPECTING, IN_PROGRESS, RESOLVED, DUPLICATE }
+    public enum IssueStatus { OPEN, ASSIGNED, ACCEPTED, INSPECTING, IN_PROGRESS, RESOLVED, DUPLICATE, REOPENED }
+    public enum ReviewOutcome { VERIFIED, NEEDS_CLARIFICATION }
+    public enum MediaPurpose { REPORT, RESOLUTION }
 
     private WorkflowRules() { }
 
@@ -46,18 +51,22 @@ public final class WorkflowRules {
 
     public static String evidenceUrl(String input) {
         if (input != null && !input.isBlank() && input.trim().length() <= 1024) {
+            String trimmed = input.trim();
+            if (INTERNAL_MEDIA_PATH.matcher(trimmed).matches()) {
+                return trimmed;
+            }
             try {
-                URI uri = new URI(input.trim());
+                URI uri = new URI(trimmed);
                 if (("https".equalsIgnoreCase(uri.getScheme())
                         || "http".equalsIgnoreCase(uri.getScheme()))
                         && uri.getHost() != null && uri.getUserInfo() == null) {
-                    return input.trim();
+                    return trimmed;
                 }
             } catch (URISyntaxException ignored) {
                 // An invalid evidence URL must never reach persistence.
             }
         }
         throw new UnprocessableEntityException(
-                "Evidence URL must be an absolute HTTP or HTTPS URL of at most 1024 characters");
+                "Evidence URL must be an absolute HTTP/HTTPS URL or stored media path of at most 1024 characters");
     }
 }

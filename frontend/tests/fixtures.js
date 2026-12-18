@@ -24,7 +24,7 @@ export function createBackend() {
   function openapi() {
     const paths = { '/api/issues': { get: { parameters: ['status', 'area', 'page', 'size', ...(state.extended ? ['category', 'from', 'to'] : [])].map(name => ({ name })) } } };
     if (state.extended) {
-      for (const [p, method] of [['/api/issues/{id}/media', 'post'], ['/api/issues/{id}/media', 'get'], ['/api/media/{id}/content', 'get'], ['/api/issues/{id}/reopen', 'post'], ['/api/issues/{id}/review', 'patch'], ['/api/notifications', 'get'], ['/api/notifications/{id}/read', 'patch'], ['/api/reports/analytics', 'get'], ['/api/reports/issues/export', 'get']]) {
+      for (const [p, method] of [['/api/issues/{id}/media', 'post'], ['/api/issues/{id}/media', 'get'], ['/api/media/{id}/content', 'get'], ['/api/issues/{id}/reopen', 'post'], ['/api/issues/{id}/review', 'patch'], ['/api/notifications', 'get'], ['/api/notifications/unread-count', 'get'], ['/api/notifications/{id}/read', 'patch'], ['/api/notifications/read-all', 'patch'], ['/api/reports/analytics', 'get'], ['/api/reports/issues/export', 'get']]) {
         paths[p] ||= {}; paths[p][method] = {};
       }
     }
@@ -50,6 +50,7 @@ export function createBackend() {
       state.registered = { ...state.pending, id: 1, role: 'REPORTER' }; people.REPORTER.name = state.pending.name;
       return { status: 200, body: 'Verified', contentType: 'text/plain' };
     }
+    if (p === '/api/auth/logout') return ok({ message: 'Signed out successfully' });
     const role = request.headers().authorization?.replace('Bearer token-', '');
     const user = people[role];
     if (!user) return problem(401, 'Authentication is required');
@@ -92,10 +93,26 @@ export function createBackend() {
       state.issues.unshift(issue); return { status: 201, json: issue };
     }
     if (['/api/issues', '/api/issues/mine'].includes(p)) {
-      const filtered = state.issues.filter(i => (!url.searchParams.get('area') || i.address.toLowerCase().includes(url.searchParams.get('area').toLowerCase())) && (!url.searchParams.get('status') || i.status === url.searchParams.get('status')) && (!url.searchParams.get('category') || i.category === url.searchParams.get('category')));
+      const searchText = (url.searchParams.get('search') || url.searchParams.get('query') || '').toLowerCase();
+      const filtered = state.issues.filter(i =>
+        (!url.searchParams.get('area') || i.address.toLowerCase().includes(url.searchParams.get('area').toLowerCase()))
+        && (!url.searchParams.get('status') || i.status === url.searchParams.get('status'))
+        && (!url.searchParams.get('category') || i.category === url.searchParams.get('category'))
+        && (!searchText || `${i.address} ${i.description} ${i.category}`.toLowerCase().includes(searchText))
+      );
       return ok(pageOf(filtered, url.searchParams));
     }
-    if (p === '/api/work-orders/mine') return ok(pageOf(state.work, url.searchParams));
+    if (p === '/api/work-orders/mine') {
+      const searchText = (url.searchParams.get('search') || url.searchParams.get('query') || '').toLowerCase();
+      const filtered = state.work.filter(w => {
+        const issue = state.issues.find(i => i.id === w.issueId);
+        return (!url.searchParams.get('status') || w.status === url.searchParams.get('status'))
+          && (!url.searchParams.get('category') || issue?.category === url.searchParams.get('category'))
+          && (!url.searchParams.get('area') || issue?.address?.toLowerCase().includes(url.searchParams.get('area').toLowerCase()))
+          && (!searchText || `${issue?.address || ''} ${issue?.description || ''} ${issue?.category || ''}`.toLowerCase().includes(searchText));
+      });
+      return ok(pageOf(filtered, url.searchParams));
+    }
     if (p.startsWith('/api/issues/')) {
       const parts = p.split('/'), id = Number(parts[3]), issue = state.issues.find(i => i.id === id);
       if (!issue) return problem(404, 'Issue was not found');
@@ -139,9 +156,14 @@ export function createBackend() {
       if (parts[4] === 'resolution') { work.status = 'RESOLVED'; issue.status = 'RESOLVED'; issue.resolution = { id: 1, ...body, resolvedAt: body.resolvedAt || now }; return { status: 201, json: issue.resolution }; }
     }
     if (p === '/api/notifications' && state.extended) return ok(pageOf(state.alerts, url.searchParams));
+    if (p === '/api/notifications/unread-count' && state.extended) return ok({ unreadCount: state.alerts.filter(a => !a.readAt).length });
     if (/^\/api\/notifications\/\d+\/read$/.test(p) && state.extended) {
       if (state.markReadFailure) return problem(503, 'Notification could not be marked as read');
       state.alerts[0].readAt = now; return ok(state.alerts[0]);
+    }
+    if (p === '/api/notifications/read-all' && state.extended) {
+      state.alerts.forEach(a => { a.readAt ||= now; });
+      return ok({ updated: state.alerts.length });
     }
     if (p === '/api/reports/service-performance') return ok({ totalIssues: 12, resolvedIssues: 3, resolutionRate: 25, averageResponseHours: 4, averageClosureHours: 12 });
     if (p === '/api/reports/analytics' && state.extended) return ok({ totalIssues: 12, resolvedIssues: 3, resolutionRate: 25, medianResponseHours: 2, averageClosureHours: 12, byCategory: [{ category: 'PIPE_LEAK', count: 7 }, { category: 'TAP_LEAK', count: 5 }], trend: [{ date: '2026-12-17', medianResponseHours: 3, averageClosureHours: 11 }, { date: '2026-12-18', medianResponseHours: 2, averageClosureHours: 12 }], locations: [{ address: 'Central Park', latitude: 17.38, longitude: 78.48, count: 3 }], definitions: { response: 'Submission to first assignment; canonical verified issues only.', closure: 'Resolved verified canonical issues divided by verified canonical issues.', eligibility: 'Category and date filters apply to verified canonical issues.' } });

@@ -78,7 +78,13 @@ const Context = createContext();
 export const useAuth = () => useContext(Context);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null), [loading, setLoading] = useState(Boolean(sessionStorage.getItem(sessionKey))), [notice, setNotice] = useState('');
-  function logout() { sessionStorage.removeItem(sessionKey); setUser(null); }
+  function logout() {
+    if (sessionStorage.getItem(sessionKey)) {
+      api.post('/auth/logout').catch(() => {});
+    }
+    sessionStorage.removeItem(sessionKey);
+    setUser(null);
+  }
   useEffect(() => {
     let alive = true;
     const expired = () => { logout(); setNotice('Your session has expired. Please sign in again.'); };

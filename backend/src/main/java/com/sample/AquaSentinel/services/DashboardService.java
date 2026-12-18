@@ -71,6 +71,7 @@ public class DashboardService {
             default -> {
                 total = issues.count();
                 long open = issues.countByStatus("OPEN");
+                long reopened = issues.countByStatus("REOPENED");
                 long assigned = issues.countByStatus("ASSIGNED");
                 long inField = issues.countByStatus("ACCEPTED")
                         + issues.countByStatus("INSPECTING")
@@ -82,6 +83,7 @@ public class DashboardService {
                 long criticalActive = issues.countByPriorityAndStatusNotIn("CRITICAL", CLOSED_STATUSES);
                 long highActive = issues.countByPriorityAndStatusNotIn("HIGH", CLOSED_STATUSES);
                 breakdown.put("open", open);
+                breakdown.put("reopened", reopened);
                 breakdown.put("assigned", assigned);
                 breakdown.put("inProgress", inField);
                 breakdown.put("resolved", resolved);

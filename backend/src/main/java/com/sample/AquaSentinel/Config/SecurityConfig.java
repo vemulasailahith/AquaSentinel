@@ -33,13 +33,15 @@ public class SecurityConfig {
                     response.setStatus(401);
                     response.setContentType("application/problem+json");
                     response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Unauthorized\","
-                            + "\"status\":401,\"detail\":\"Authentication is required\"}");
+                            + "\"status\":401,\"code\":\"UNAUTHORIZED\","
+                            + "\"message\":\"Authentication is required\",\"detail\":\"Authentication is required\"}");
                 })
                 .accessDeniedHandler((request, response, exception) -> {
                     response.setStatus(403);
                     response.setContentType("application/problem+json");
                     response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Forbidden\","
-                            + "\"status\":403,\"detail\":\"Your role cannot perform this action\"}");
+                            + "\"status\":403,\"code\":\"FORBIDDEN\","
+                            + "\"message\":\"Your role cannot perform this action\",\"detail\":\"Your role cannot perform this action\"}");
                 }))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/api/test", "/api/auth/**").permitAll()
@@ -50,12 +52,16 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/issues/mine").hasRole("REPORTER")
                 .requestMatchers(HttpMethod.GET, "/api/work-orders/mine").hasRole("TECHNICIAN")
                 .requestMatchers(HttpMethod.GET, "/api/issues").hasRole("COORDINATOR")
+                .requestMatchers(HttpMethod.PATCH, "/api/issues/*/review").hasRole("COORDINATOR")
                 .requestMatchers(HttpMethod.PATCH, "/api/issues/*/triage").hasRole("COORDINATOR")
                 .requestMatchers(HttpMethod.POST, "/api/issues/*/assignments").hasRole("COORDINATOR")
+                .requestMatchers(HttpMethod.POST, "/api/issues/*/reopen").hasRole("COORDINATOR")
                 .requestMatchers(HttpMethod.POST, "/api/issues/*/feedback").hasRole("REPORTER")
                 .requestMatchers(HttpMethod.PATCH, "/api/work-orders/*/status").hasRole("TECHNICIAN")
                 .requestMatchers(HttpMethod.POST, "/api/work-orders/*/resolution").hasRole("TECHNICIAN")
                 .requestMatchers(HttpMethod.GET, "/api/reports/service-performance").hasRole("COORDINATOR")
+                .requestMatchers(HttpMethod.GET, "/api/reports/analytics").hasRole("COORDINATOR")
+                .requestMatchers(HttpMethod.GET, "/api/reports/issues/export").hasRole("COORDINATOR")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form.disable())

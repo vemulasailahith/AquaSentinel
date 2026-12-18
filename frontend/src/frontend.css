@@ -75,6 +75,12 @@
 .dash-shortcut-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
 .overdue-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:5px;background:#fdece8;color:#7a271a;font-size:11px;font-weight:600}
 .field-checklist{display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:12px;color:#466153}
+.field-error{display:block;font-size:12px;color:#8c2d1f;font-weight:550}
+.form-control[aria-invalid="true"],.form-select[aria-invalid="true"]{border-color:#b84232}
+.nav-badge{margin-left:auto;background:#17694f;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;line-height:1.4}
+.alerts-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.alerts-header h2{margin-bottom:4px}
+.alerts-header p{margin:0}
 
 @media(max-width:900px){
   .dashboard-split{grid-template-columns:1fr}

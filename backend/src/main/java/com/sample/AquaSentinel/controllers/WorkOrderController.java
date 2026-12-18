@@ -1,5 +1,8 @@
 package com.sample.AquaSentinel.controllers;
 
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -50,11 +53,20 @@ public class WorkOrderController {
 
     @GetMapping("/mine")
     public PageResponse<WorkOrderResponse> myWorkOrders(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String area,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size, Authentication authentication) {
+            @RequestParam(defaultValue = "20") int size,
+            Authentication authentication) {
         User technician = currentUserService.requireUser(authentication);
         currentUserService.requireRole(technician, Role.TECHNICIAN);
-        return workOrderService.listMine(technician, page, size);
+        String effectiveSearch = (search != null && !search.isBlank()) ? search : query;
+        return workOrderService.listMine(technician, status, area, category, from, to, effectiveSearch, page, size);
     }
 
     @GetMapping("/{id}")

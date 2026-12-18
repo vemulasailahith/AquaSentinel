@@ -79,9 +79,15 @@ CREATE TABLE IF NOT EXISTS issue_media (
     issue_id BIGINT NOT NULL,
     file_url VARCHAR(1024) NOT NULL,
     media_type VARCHAR(80),
+    purpose VARCHAR(30) NOT NULL DEFAULT 'REPORT',
+    original_name VARCHAR(255),
+    storage_path VARCHAR(512),
+    file_size BIGINT,
+    uploaded_by BIGINT,
     uploaded_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     CONSTRAINT fk_issue_media_issue FOREIGN KEY (issue_id) REFERENCES water_issues (id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_issue_media_uploaded_by FOREIGN KEY (uploaded_by) REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL,
     INDEX ix_issue_media_issue (issue_id)
 );
 

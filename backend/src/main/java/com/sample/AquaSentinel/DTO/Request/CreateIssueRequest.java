@@ -32,6 +32,9 @@ public class CreateIssueRequest {
     @PastOrPresent(message = "Observation time cannot be in the future")
     private LocalDateTime observedAt;
 
+    @Size(max = 20, message = "Estimated severity must contain at most 20 characters")
+    private String estimatedSeverity;
+
     public String getCategory() {
         return category;
     }
@@ -78,5 +81,13 @@ public class CreateIssueRequest {
 
     public void setObservedAt(LocalDateTime observedAt) {
         this.observedAt = observedAt;
+    }
+
+    public String getEstimatedSeverity() {
+        return estimatedSeverity;
+    }
+
+    public void setEstimatedSeverity(String estimatedSeverity) {
+        this.estimatedSeverity = estimatedSeverity;
     }
 }

@@ -23,6 +23,7 @@ public class UserService {
         IssueService.pageRequest(page, size);
         return PageResponse.from(users.findByRole(Role.TECHNICIAN,
                 PageRequest.of(page, size, Sort.by("name", "id")))
-                .map(user -> new UserResponse(user.getId(), user.getName(), user.getEmail(), user.getRole().name())));
+                .map(user -> new UserResponse(user.getId(), user.getName(), user.getEmail(),
+                        user.getRole().name(), user.getCreatedAt(), user.getUpdatedAt())));
     }
 }

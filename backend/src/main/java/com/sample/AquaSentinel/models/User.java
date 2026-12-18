@@ -1,13 +1,12 @@
 package com.sample.AquaSentinel.models;
 
-
 import com.sample.AquaSentinel.Enums.Role;
 
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "users")
-public class User {
+public class User extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

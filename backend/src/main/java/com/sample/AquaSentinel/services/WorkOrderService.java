@@ -1,21 +1,24 @@
 package com.sample.AquaSentinel.services;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Set;
 
-import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.sample.AquaSentinel.DTO.Request.ResolutionRequest;
 import com.sample.AquaSentinel.DTO.Request.WorkOrderStatusRequest;
+import com.sample.AquaSentinel.DTO.Response.PageResponse;
 import com.sample.AquaSentinel.DTO.Response.ResolutionResponse;
 import com.sample.AquaSentinel.DTO.Response.WorkOrderResponse;
-import com.sample.AquaSentinel.DTO.Response.PageResponse;
 import com.sample.AquaSentinel.Enums.Role;
 import com.sample.AquaSentinel.models.IssueEvent;
 import com.sample.AquaSentinel.models.Resolution;
@@ -38,17 +41,20 @@ public class WorkOrderService {
     private final IssueEventRepo eventRepo;
     private final WaterIssueRepo issueRepo;
     private final IssueService issueService;
+    private final NotificationService notificationService;
 
     public WorkOrderService(WorkOrderRepo workOrderRepo,
                             ResolutionRepo resolutionRepo,
                             IssueEventRepo eventRepo,
                             WaterIssueRepo issueRepo,
-                            IssueService issueService) {
+                            IssueService issueService,
+                            NotificationService notificationService) {
         this.workOrderRepo = workOrderRepo;
         this.resolutionRepo = resolutionRepo;
         this.eventRepo = eventRepo;
         this.issueRepo = issueRepo;
         this.issueService = issueService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -69,22 +75,51 @@ public class WorkOrderService {
         }
 
         workOrder.setStatus(requestedStatus);
+        workOrder.setUpdatedBy(technician);
         workOrder = workOrderRepo.save(workOrder);
 
         WaterIssue issue = workOrder.getIssue();
         String oldIssueStatus = issue.getStatus();
         issue.setStatus(requestedStatus);
+        issue.setUpdatedBy(technician);
         issueRepo.save(issue);
         appendEvent(issue, technician, oldIssueStatus, requestedStatus,
                 request.getNote());
+
+        if (!requestedStatus.equals(oldIssueStatus)) {
+            String ref = "AQ-" + String.format("%04d", issue.getId());
+            notificationService.notifyIssueStakeholders(
+                    issue,
+                    "STATUS_UPDATE",
+                    "Repair status updated (" + ref + ")",
+                    "Status moved to " + requestedStatus.replace('_', ' ').toLowerCase(Locale.ROOT) + ".");
+        }
         return issueService.toWorkOrderResponse(workOrder);
     }
 
     @Transactional(readOnly = true)
     @PreAuthorize("hasRole('TECHNICIAN') and #technician.email == authentication.name")
     public PageResponse<WorkOrderResponse> listMine(User technician, int page, int size) {
-        return PageResponse.from(workOrderRepo.findByTechnicianId(technician.getId(),
-                IssueService.pageRequest(page, size)).map(issueService::toWorkOrderResponse));
+        return listMine(technician, null, null, null, null, null, null, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('TECHNICIAN') and #technician.email == authentication.name")
+    public PageResponse<WorkOrderResponse> listMine(User technician,
+                                                    String status, String area, String category,
+                                                    LocalDate from, LocalDate to, String search,
+                                                    int page, int size) {
+        PageRequest pagination = IssueService.pageRequest(page, size);
+        IssueService.FilterCriteria filters = issueService.validateFilters(status, area, category, from, to, search);
+        return PageResponse.from(workOrderRepo.searchMineFiltered(
+                technician.getId(),
+                filters.status(),
+                filters.area(),
+                filters.category(),
+                filters.fromDate(),
+                filters.toDate(),
+                filters.search(),
+                pagination).map(issueService::toWorkOrderResponse));
     }
 
     @Transactional(readOnly = true)
@@ -109,8 +144,7 @@ public class WorkOrderService {
         requireAssignedTechnician(workOrder, technician);
         requireConsistentStatus(workOrder);
 
-        if (RESOLVED.equals(workOrder.getStatus())
-                || resolutionRepo.existsByWorkOrderId(workOrderId)) {
+        if (RESOLVED.equals(workOrder.getStatus())) {
             throw new ConflictException("This work order is already resolved");
         }
         if (!Set.of("ACCEPTED", "INSPECTING", "IN_PROGRESS")
@@ -141,8 +175,11 @@ public class WorkOrderService {
                 });
         String evidenceUrl = WorkflowRules.evidenceUrl(request.getEvidenceUrl());
 
-        Resolution resolution = new Resolution();
-        resolution.setWorkOrder(workOrder);
+        Resolution resolution = workOrder.getResolution();
+        if (resolution == null) {
+            resolution = new Resolution();
+            resolution.setWorkOrder(workOrder);
+        }
         resolution.setRepairNotes(request.getRepairNotes().trim());
         resolution.setResolvedAt(resolvedAt);
         resolution.setEvidenceUrl(evidenceUrl);
@@ -150,14 +187,28 @@ public class WorkOrderService {
 
         workOrder.setResolution(resolution);
         workOrder.setStatus(RESOLVED);
+        workOrder.setUpdatedBy(technician);
         workOrderRepo.save(workOrder);
 
         WaterIssue issue = workOrder.getIssue();
         String oldIssueStatus = issue.getStatus();
         issue.setStatus(RESOLVED);
+        issue.setUpdatedBy(technician);
         issueRepo.save(issue);
         appendEvent(issue, technician, oldIssueStatus, RESOLVED,
                 "Repair completed");
+
+        String ref = "AQ-" + String.format("%04d", issue.getId());
+        notificationService.notifyIssueStakeholders(
+                issue,
+                "ISSUE_RESOLVED",
+                "Repair completed (" + ref + ")",
+                "Your report was resolved. You can review the completion notes and share feedback.");
+        notificationService.notifyCoordinators(
+                issue,
+                "ISSUE_RESOLVED",
+                "Work order resolved (" + ref + ")",
+                "Work order WO-" + String.format("%04d", workOrder.getId()) + " has been resolved with evidence.");
 
         ResolutionResponse response = new ResolutionResponse();
         response.setId(resolution.getId());
@@ -165,6 +216,8 @@ public class WorkOrderService {
         response.setRepairNotes(resolution.getRepairNotes());
         response.setResolvedAt(resolution.getResolvedAt());
         response.setEvidenceUrl(resolution.getEvidenceUrl());
+        response.setCreatedAt(resolution.getCreatedAt());
+        response.setUpdatedAt(resolution.getUpdatedAt());
         return response;
     }
 
