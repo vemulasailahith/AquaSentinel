@@ -232,18 +232,6 @@
   font-size: 28px;
 }
 
-.dashboard-status {
-  color: #42677a;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.dashboard-overdue {
-  color: #8c3222;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .dashboard .workspace-main h1 {
   font-size: 32px;
 }
@@ -275,47 +263,5 @@
   .dashboard .stat-card small,
   .dashboard .dash-list small {
     font-size: 11px;
-  }
-}
-
-/* Shared photo background for role login, registration, and verification. */
-.auth-page {
-  background-image: linear-gradient(rgba(8, 29, 40, 0.3), rgba(8, 29, 40, 0.42)), url('/login-background.jpeg');
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-
-.auth-story,
-.auth-story.portal-reporter,
-.auth-story.portal-coordinator,
-.auth-story.portal-technician {
-  position: relative;
-  background: transparent;
-}
-
-.auth-story {
-  justify-content: flex-start;
-}
-
-.auth-panel {
-  background: transparent;
-}
-
-.auth-card {
-  padding: 32px;
-  border: 1px solid rgba(144, 224, 239, 0.75);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 48px rgba(8, 29, 40, 0.2);
-}
-
-@media (max-width: 650px) {
-  .auth-panel {
-    padding: 104px 20px 32px;
-  }
-
-  .auth-card {
-    padding: 24px 20px;
   }
 }

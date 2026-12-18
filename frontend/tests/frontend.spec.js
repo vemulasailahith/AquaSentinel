@@ -247,7 +247,7 @@ test('category-specific login portals enforce role boundaries and route to disti
   await page.getByLabel('Password', { exact: true }).fill('AquaDemo123!');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/coordinator\/overview$/);
-  await expect(page.getByText('COORDINATOR OPERATIONS COMMAND')).toHaveCount(0);
+  await expect(page.getByText('COORDINATOR OPERATIONS COMMAND')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Priority triage & assignment' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Field capacity & SLA snapshot' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
@@ -261,7 +261,7 @@ test('category-specific login portals enforce role boundaries and route to disti
   await page.getByLabel('Password', { exact: true }).fill('AquaDemo123!');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/technician\/overview$/);
-  await expect(page.getByText('FIELD TECHNICIAN WORKSPACE')).toHaveCount(0);
+  await expect(page.getByText('FIELD TECHNICIAN WORKSPACE')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Active field queue' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Field repair stages' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
@@ -274,7 +274,7 @@ test('category-specific login portals enforce role boundaries and route to disti
   await page.getByLabel('Password', { exact: true }).fill('AquaDemo123!');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/reporter\/overview$/);
-  await expect(page.getByText('REPORTER COMMUNITY DASHBOARD')).toHaveCount(0);
+  await expect(page.getByText('REPORTER COMMUNITY DASHBOARD')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your report pipeline' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Resolved & feedback ready' })).toBeVisible();
 });
@@ -293,5 +293,4 @@ test('debounced search resets page and notifications support mark all as read', 
   await expect(page.getByRole('button', { name: 'Mark all as read' })).toHaveCount(0);
   expect(backend.state.alerts[0].readAt).toBeTruthy();
 });
-
 function now() { return '2026-12-18T10:00:00'; }

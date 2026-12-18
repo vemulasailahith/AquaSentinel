@@ -10,19 +10,19 @@ import { GeoMap } from './maps';
 const ROLE_SHELL = {
   REPORTER: {
     tag: 'REPORTER PORTAL',
-    noteTitle: <>A community effort.<br/>A shared future.</>,
+    noteTitle: <>A community effort.<br />A shared future.</>,
     noteCopy: 'Every report helps your local team stop water loss faster.',
     subtitle: 'Track your submitted reports and follow repairs to completion.',
   },
   COORDINATOR: {
     tag: 'COORDINATOR COMMAND',
-    noteTitle: <>Triage with clarity.<br/>Coordinate repairs.</>,
+    noteTitle: <>Triage with clarity.<br />Coordinate repairs.</>,
     noteCopy: 'Prioritize urgent leaks, prevent duplicate work, and guide field teams.',
     subtitle: 'Oversee community reports, technician assignments, and service insights.',
   },
   TECHNICIAN: {
     tag: 'FIELD TECHNICIAN OPS',
-    noteTitle: <>On-site precision.<br/>Lasting repairs.</>,
+    noteTitle: <>On-site precision.<br />Lasting repairs.</>,
     noteCopy: 'Keep work orders updated from inspection through verified completion.',
     subtitle: 'Manage your assigned work orders and submit completion evidence.',
   },
@@ -37,83 +37,9 @@ export function Shell() {
   useEffect(() => { let active = true; discover().then(value => { if (active) setCaps(value); }); return () => { active = false; }; }, []);
   useEffect(() => { document.getElementById('main-content')?.focus(); }, [location.pathname]);
   useEffect(() => { if (toast) { const timeout = setTimeout(() => setToast(''), 7000); return () => clearTimeout(timeout); } }, [toast]);
-  useEffect(() => {
-    const onApiError = event => { if (event.detail) setApiAlert(event.detail); };
-    window.addEventListener('api-error', onApiError);
-    return () => window.removeEventListener('api-error', onApiError);
-  }, []);
-  useEffect(() => {
-    if (!caps.unreadCount) return;
-    let active = true;
-    const loadUnread = () => {
-      api.get('/notifications/unread-count')
-        .then(({ data }) => { if (active) setUnreadCount(data?.unreadCount || 0); })
-        .catch(() => {});
-    };
-    loadUnread();
-    window.addEventListener('notifications-updated', loadUnread);
-    return () => { active = false; window.removeEventListener('notifications-updated', loadUnread); };
-  }, [caps.unreadCount, location.pathname]);
-
-  const links = [
-    ['overview', 'Overview', LayoutDashboard],
-    ['reports', user.role === 'TECHNICIAN' ? 'My work orders' : user.role === 'COORDINATOR' ? 'All reports' : 'My reports', user.role === 'TECHNICIAN' ? Wrench : ClipboardList],
-    ['map', 'Report map', MapPin],
-    ['alerts', 'Notifications', Bell],
-    ...(user.role === 'COORDINATOR' ? [['analytics', 'Service insights', Activity]] : []),
-  ];
-
-  return (
-    <div className={`app-shell role-${user.role.toLowerCase()}`}>
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside className="sidebar">
-        <Brand/>
-        <div className="workspace-tag"><i/>{shellMeta.tag}</div>
-        <nav aria-label="Main navigation">
-          <span className="nav-label">WORKSPACE</span>
-          {links.map(([path, title, Icon]) => (
-            <NavLink key={path} to={`${root}/${path}`}>
-              <Icon size={19}/>
-              {title}
-              {path === 'alerts' && unreadCount > 0 && <span className="nav-badge" aria-hidden="true">{unreadCount}</span>}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="impact-note">
-            <Droplets size={28}/>
-            <strong>{shellMeta.noteTitle}</strong>
-            <p>{shellMeta.noteCopy}</p>
-          </div>
-          <div className="sidebar-user">
-            <span className="avatar">{user.name?.split(' ').map(p => p[0]).slice(0, 2).join('')}</span>
-            <div><strong>{user.name}</strong><small>{label(user.role)}</small></div>
-            <button className="icon-button" aria-label="Sign out" onClick={() => { logout(); navigate('/login'); }}><LogOut size={19}/></button>
-          </div>
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <span>Workspace <span aria-hidden="true"> / </span> <strong>{label(location.pathname.split('/')[2])}</strong></span>
-          <span>{label(user.role)}</span>
-        </header>
-        <main id="main-content" tabIndex={-1} className="workspace-main">
-          <div className="page-heading">
-            <div>
-              <span className="eyebrow">WATER CARE, CONNECTED</span>
-              <h1>{location.pathname.endsWith('overview') ? `Hello, ${user.name.split(' ')[0]}.` : location.pathname.includes('/issues/') ? 'Report details' : location.pathname.includes('/work-orders/') ? 'Your repair workspace' : label(location.pathname.split('/')[2])}</h1>
-              <p className="muted">{shellMeta.subtitle}</p>
-            </div>
-            {user.role === 'REPORTER' && !location.pathname.endsWith('new') && <Link className="button primary" to={`${root}/reports/new`}><Plus size={17}/>Report an issue</Link>}
-          </div>
-          <Notice success>{toast}</Notice>
-          <Notice>{apiAlert}</Notice>
-          <Outlet context={{ user, caps, notify: setToast, clearAlert: () => setApiAlert('') }}/>
-          <footer className="bottom-note"><ShieldCheck size={16}/> Connected care. Lasting change.<span>AquaSentinel · Every drop matters</span></footer>
-        </main>
-      </div>
-    </div>
-  );
+  const links = [['overview', 'Overview', LayoutDashboard], ['reports', user.role === 'TECHNICIAN' ? 'My work orders' : user.role === 'COORDINATOR' ? 'All reports' : 'My reports', user.role === 'TECHNICIAN' ? Wrench : ClipboardList], ['map', 'Report map', MapPin], ['alerts', 'Notifications', Bell], ...(user.role === 'COORDINATOR' ? [['analytics', 'Service insights', Activity]] : [])];
+  const isDashboard = location.pathname.endsWith('/overview');
+  return <div className={`app-shell role-${user.role.toLowerCase()}${isDashboard ? ' dashboard' : ''}`}><a className="skip-link" href="#main-content">Skip to content</a><aside className="sidebar"><Brand /><div className="workspace-tag"><i />{shellMeta.tag}</div><nav aria-label="Main navigation"><span className="nav-label">WORKSPACE</span>{links.map(([path, title, Icon]) => <NavLink key={path} to={`${root}/${path}`}><Icon size={19} />{title}</NavLink>)}</nav><div className="sidebar-bottom"><div className="sidebar-user"><span className="avatar">{user.name?.split(' ').map(p => p[0]).slice(0, 2).join('')}</span><div><strong>{user.name}</strong><small>{label(user.role)}</small></div><button className="icon-button" aria-label="Sign out" onClick={() => { logout(); navigate('/login'); }}><LogOut size={19} /></button></div></div></aside><div className="main-shell"><header className="topbar"><span>Workspace <span aria-hidden="true"> / </span> <strong>{label(location.pathname.split('/')[2])}</strong></span><span>{label(user.role)}</span></header><main id="main-content" tabIndex={-1} className="workspace-main"><div className="page-heading"><div><span className="eyebrow">WATER CARE, CONNECTED</span><h1>{isDashboard ? `Hello, ${user.name.split(' ')[0]}.` : location.pathname.includes('/issues/') ? 'Report details' : location.pathname.includes('/work-orders/') ? 'Your repair workspace' : label(location.pathname.split('/')[2])}</h1><p className="muted">{shellMeta.subtitle}</p></div>{user.role === 'REPORTER' && !location.pathname.endsWith('new') && <Link className="button primary" to={`${root}/reports/new`}><Plus size={17} />Report an issue</Link>}</div><Notice success>{toast}</Notice><Outlet context={{ user, caps, notify: setToast }} /><footer className="bottom-note"><ShieldCheck size={16} /> Connected care. Lasting change.<span>AquaSentinel · Every drop matters</span></footer></main></div></div>;
 }
 
 export function Queue({ compact = false, mapOnly = false }) {
@@ -213,8 +139,8 @@ export function Queue({ compact = false, mapOnly = false }) {
           setDownloadError('');
           setParams(Object.fromEntries(Object.entries(values).filter(([, value]) => value)));
         }}>
-          <Field title="Search reports" name="search" value={searchInput} onChange={e => setSearchInput(e.target.value)} placeholder="Keyword, address, or ID"/>
-          <Field title="Search address" name="area" defaultValue={filters.area}/>
+          <Field title="Search reports" name="search" value={searchInput} onChange={e => setSearchInput(e.target.value)} placeholder="Keyword, address, or ID" />
+          <Field title="Search address" name="area" defaultValue={filters.area} />
           <Field title="Filter status">
             <select className="form-select" name="status" defaultValue={filters.status}>
               <option value="">All statuses</option>
@@ -227,8 +153,8 @@ export function Queue({ compact = false, mapOnly = false }) {
               {categories.map(c => <option key={c}>{c}</option>)}
             </select>
           </Field>
-          <Field title="From date" name="from" type="date" defaultValue={filters.from} disabled={coordinator && !caps.reportFilters}/>
-          <Field title="To date" name="to" type="date" defaultValue={filters.to} disabled={coordinator && !caps.reportFilters}/>
+          <Field title="From date" name="from" type="date" defaultValue={filters.from} disabled={coordinator && !caps.reportFilters} />
+          <Field title="To date" name="to" type="date" defaultValue={filters.to} disabled={coordinator && !caps.reportFilters} />
           <div className="filter-buttons">
             <button className="button primary" type="submit">Apply filters</button>
             <button type="button" className="button secondary" onClick={() => { setSearchInput(''); setParams({}); }}>Clear filters</button>
@@ -243,7 +169,7 @@ export function Queue({ compact = false, mapOnly = false }) {
                 <GeoMap points={data.content.map(item => ({ ...(item.issue || item), workId: technician ? item.id : null }))} tiles={caps.mapTiles} onOpen={issueId => {
                   const item = data.content.find(item => (item.issue || item).id === issueId);
                   if (item) open(item);
-                }}/>
+                }} />
                 <p className="support-note">{data.content.filter(item => (item.issue || item).latitude == null || (item.issue || item).longitude == null).length} address-only report(s) have no map pin. All records remain available below.</p>
               </>
             )}
@@ -269,7 +195,7 @@ export function Queue({ compact = false, mapOnly = false }) {
                         <tr key={item.id}>
                           <td>{ref(item.id, technician ? 'WO' : 'AQ')}</td>
                           <td><strong>{label(issue.category)}</strong><span className="table-location">{issue.address || `${issue.latitude}, ${issue.longitude}`}</span></td>
-                          <td><Badge status={item.status}/></td>
+                          <td><Badge status={item.status} /></td>
                           <td>{technician ? date(item.dueAt) : label(issue.priority)}</td>
                           <td>{date(issue.observedAt)}</td>
                           <td>{date(item.createdAt || issue.createdAt)}</td>
@@ -284,7 +210,7 @@ export function Queue({ compact = false, mapOnly = false }) {
               <Empty title="No matching reports">Try another filter, or create a report if you have spotted water loss.</Empty>
             )}
             {!mapOnly && (
-              <Pager data={data} page={page} setPage={value => { const next = new URLSearchParams(params); next.set('page', value); setParams(next); }}/>
+              <Pager data={data} page={page} setPage={value => { const next = new URLSearchParams(params); next.set('page', value); setParams(next); }} />
             )}
           </>
         )}
