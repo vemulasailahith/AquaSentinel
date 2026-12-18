@@ -360,7 +360,7 @@ export function TechnicianDashboard() {
                   <ProgressRows
                     baseLink="/technician/reports"
                     rows={[
-                      { key: 'assigned', status: 'ASSIGNED', label: '1. Assigned (awaiting acceptance)', count: assignedCount, tone: 'blue' },
+                      { key: 'assigned', status: 'ASSIGNED', label: '1. Assigned (awaiting acceptance)', count: assignedCount, tone: 'sky' },
                       { key: 'accepted', status: 'ACCEPTED', label: '2. Accepted', count: acceptedCount, tone: 'blue' },
                       { key: 'inspecting', status: 'INSPECTING', label: '3. Inspecting site', count: inspectingCount, tone: 'purple' },
                       { key: 'inProgress', status: 'IN_PROGRESS', label: '4. Repair in progress', count: inProgressCount, tone: 'amber' },

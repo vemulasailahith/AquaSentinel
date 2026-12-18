@@ -85,3 +85,177 @@
   .dash-list-actions{width:100%;justify-content:space-between}
   .mini-metrics{grid-template-columns:1fr}
 }
+
+/* Dashboard palette and readable type scale */
+.app-shell.dashboard {
+  --ink: #0077b6;
+  --green: #0077b6;
+  --muted: #42677a;
+  --border: #90e0ef;
+  color: #183b4c;
+}
+
+.dashboard .sidebar nav a.active {
+  background: #e3f8fc;
+  color: #005f91;
+}
+
+.dashboard .sidebar nav a:hover,
+.dashboard .icon-button:hover,
+.dashboard .row-open:hover {
+  background: #effbfe;
+}
+
+.dashboard .workspace-tag,
+.dashboard .nav-label,
+.dashboard .topbar,
+.dashboard .muted,
+.dashboard .stat-card span,
+.dashboard .stat-card small,
+.dashboard .dash-list small,
+.dashboard .mini-metrics dt {
+  color: #42677a;
+}
+
+.dashboard .workspace-tag i,
+.dashboard.role-coordinator .workspace-tag i,
+.dashboard.role-technician .workspace-tag i {
+  background: #0077b6;
+}
+
+.dashboard .workspace-main h1,
+.dashboard .workspace-main h2,
+.dashboard .workspace-main h3,
+.dashboard .stat-card strong,
+.dashboard .mini-metrics dd {
+  color: #005f91;
+}
+
+.dashboard .welcome-banner,
+.dashboard .banner-reporter,
+.dashboard .banner-coordinator,
+.dashboard .banner-technician {
+  background: #e8f9fc;
+  border-color: #90e0ef;
+}
+
+.dashboard .welcome-banner p,
+.dashboard .banner-coordinator p,
+.dashboard .banner-technician p {
+  color: #315e73;
+}
+
+.dashboard .banner-drop {
+  color: #0077b6;
+}
+
+.dashboard a,
+.dashboard .dash-card-head a,
+.dashboard .pipeline-row-head a,
+.dashboard .banner-text-link {
+  color: #006699;
+}
+
+.dashboard .button.primary {
+  background: #0077b6;
+  color: #fff;
+}
+
+.dashboard .button.primary:hover {
+  background: #005f91;
+  color: #fff;
+}
+
+.dashboard .bar-sky {
+  background: #48b7d7;
+}
+
+.dashboard .button.secondary {
+  border-color: #90e0ef;
+  color: #005f91;
+}
+
+.dashboard .button.secondary:hover {
+  background: #effbfe;
+}
+
+.dashboard .panel,
+.dashboard .stat-card,
+.dashboard .dash-list li,
+.dashboard .mini-metrics div {
+  border-color: #b8eaf3;
+}
+
+.dashboard .dash-list li,
+.dashboard .mini-metrics div {
+  background: #f7fdfe;
+}
+
+.dashboard .table thead th {
+  background: #eaf9fc;
+  color: #315e73;
+  border-color: #c7edf4;
+}
+
+.dashboard .table td {
+  color: #294e60;
+  border-color: #d5f0f5;
+}
+
+.dashboard .stats-grid span,
+.dashboard .dash-card-head h3,
+.dashboard .pipeline-row-head,
+.dashboard .dash-list strong {
+  font-size: 14px;
+}
+
+.dashboard .stat-card small,
+.dashboard .dash-list small,
+.dashboard .mini-metrics dt,
+.dashboard .dash-card-head a {
+  font-size: 12px;
+}
+
+.dashboard .page-heading p,
+.dashboard .welcome-banner p,
+.dashboard .pipeline-row-head {
+  font-size: 14px;
+}
+
+.dashboard .welcome-banner h2 {
+  font-size: 28px;
+}
+
+.dashboard .workspace-main h1 {
+  font-size: 32px;
+}
+
+@media (max-width: 900px) {
+  .dashboard .welcome-banner h2 {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 650px) {
+  .dashboard .workspace-main {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .dashboard .workspace-main h1 {
+    font-size: 27px;
+  }
+
+  .dashboard .welcome-banner h2 {
+    font-size: 24px;
+  }
+
+  .dashboard .stats-grid span {
+    font-size: 12px;
+  }
+
+  .dashboard .stat-card small,
+  .dashboard .dash-list small {
+    font-size: 11px;
+  }
+}

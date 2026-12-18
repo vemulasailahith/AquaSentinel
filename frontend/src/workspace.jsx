@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
-import { Activity, Bell, ClipboardList, Droplets, LayoutDashboard, LogOut, MapPin, Plus, ShieldCheck, Wrench } from 'lucide-react';
+import { Activity, Bell, ClipboardList, LayoutDashboard, LogOut, MapPin, Plus, ShieldCheck, Wrench } from 'lucide-react';
 import { api, date, label } from './api';
 import { useAuth } from './auth';
 import { Badge, Brand, Empty, Field, Notice, Pager, Resource, useResource } from './components';
@@ -10,20 +10,14 @@ import { GeoMap } from './maps';
 const ROLE_SHELL = {
   REPORTER: {
     tag: 'REPORTER PORTAL',
-    noteTitle: <>A community effort.<br/>A shared future.</>,
-    noteCopy: 'Every report helps your local team stop water loss faster.',
     subtitle: 'Track your submitted reports and follow repairs to completion.',
   },
   COORDINATOR: {
     tag: 'COORDINATOR COMMAND',
-    noteTitle: <>Triage with clarity.<br/>Coordinate repairs.</>,
-    noteCopy: 'Prioritize urgent leaks, prevent duplicate work, and guide field teams.',
     subtitle: 'Oversee community reports, technician assignments, and service insights.',
   },
   TECHNICIAN: {
     tag: 'FIELD TECHNICIAN OPS',
-    noteTitle: <>On-site precision.<br/>Lasting repairs.</>,
-    noteCopy: 'Keep work orders updated from inspection through verified completion.',
     subtitle: 'Manage your assigned work orders and submit completion evidence.',
   },
 };
@@ -37,7 +31,8 @@ export function Shell() {
   useEffect(() => { document.getElementById('main-content')?.focus(); }, [location.pathname]);
   useEffect(() => { if (toast) { const timeout = setTimeout(() => setToast(''), 7000); return () => clearTimeout(timeout); } }, [toast]);
   const links = [['overview', 'Overview', LayoutDashboard], ['reports', user.role === 'TECHNICIAN' ? 'My work orders' : user.role === 'COORDINATOR' ? 'All reports' : 'My reports', user.role === 'TECHNICIAN' ? Wrench : ClipboardList], ['map', 'Report map', MapPin], ['alerts', 'Notifications', Bell], ...(user.role === 'COORDINATOR' ? [['analytics', 'Service insights', Activity]] : [])];
-  return <div className={`app-shell role-${user.role.toLowerCase()}`}><a className="skip-link" href="#main-content">Skip to content</a><aside className="sidebar"><Brand/><div className="workspace-tag"><i/>{shellMeta.tag}</div><nav aria-label="Main navigation"><span className="nav-label">WORKSPACE</span>{links.map(([path, title, Icon]) => <NavLink key={path} to={`${root}/${path}`}><Icon size={19}/>{title}</NavLink>)}</nav><div className="sidebar-bottom"><div className="impact-note"><Droplets size={28}/><strong>{shellMeta.noteTitle}</strong><p>{shellMeta.noteCopy}</p></div><div className="sidebar-user"><span className="avatar">{user.name?.split(' ').map(p => p[0]).slice(0, 2).join('')}</span><div><strong>{user.name}</strong><small>{label(user.role)}</small></div><button className="icon-button" aria-label="Sign out" onClick={() => { logout(); navigate('/login'); }}><LogOut size={19}/></button></div></div></aside><div className="main-shell"><header className="topbar"><span>Workspace <span aria-hidden="true"> / </span> <strong>{label(location.pathname.split('/')[2])}</strong></span><span>{label(user.role)}</span></header><main id="main-content" tabIndex={-1} className="workspace-main"><div className="page-heading"><div><span className="eyebrow">WATER CARE, CONNECTED</span><h1>{location.pathname.endsWith('overview') ? `Hello, ${user.name.split(' ')[0]}.` : location.pathname.includes('/issues/') ? 'Report details' : location.pathname.includes('/work-orders/') ? 'Your repair workspace' : label(location.pathname.split('/')[2])}</h1><p className="muted">{shellMeta.subtitle}</p></div>{user.role === 'REPORTER' && !location.pathname.endsWith('new') && <Link className="button primary" to={`${root}/reports/new`}><Plus size={17}/>Report an issue</Link>}</div><Notice success>{toast}</Notice><Outlet context={{ user, caps, notify: setToast }}/><footer className="bottom-note"><ShieldCheck size={16}/> Connected care. Lasting change.<span>AquaSentinel · Every drop matters</span></footer></main></div></div>;
+  const isDashboard = location.pathname.endsWith('/overview');
+  return <div className={`app-shell role-${user.role.toLowerCase()}${isDashboard ? ' dashboard' : ''}`}><a className="skip-link" href="#main-content">Skip to content</a><aside className="sidebar"><Brand/><div className="workspace-tag"><i/>{shellMeta.tag}</div><nav aria-label="Main navigation"><span className="nav-label">WORKSPACE</span>{links.map(([path, title, Icon]) => <NavLink key={path} to={`${root}/${path}`}><Icon size={19}/>{title}</NavLink>)}</nav><div className="sidebar-bottom"><div className="sidebar-user"><span className="avatar">{user.name?.split(' ').map(p => p[0]).slice(0, 2).join('')}</span><div><strong>{user.name}</strong><small>{label(user.role)}</small></div><button className="icon-button" aria-label="Sign out" onClick={() => { logout(); navigate('/login'); }}><LogOut size={19}/></button></div></div></aside><div className="main-shell"><header className="topbar"><span>Workspace <span aria-hidden="true"> / </span> <strong>{label(location.pathname.split('/')[2])}</strong></span><span>{label(user.role)}</span></header><main id="main-content" tabIndex={-1} className="workspace-main"><div className="page-heading"><div><span className="eyebrow">WATER CARE, CONNECTED</span><h1>{isDashboard ? `Hello, ${user.name.split(' ')[0]}.` : location.pathname.includes('/issues/') ? 'Report details' : location.pathname.includes('/work-orders/') ? 'Your repair workspace' : label(location.pathname.split('/')[2])}</h1><p className="muted">{shellMeta.subtitle}</p></div>{user.role === 'REPORTER' && !location.pathname.endsWith('new') && <Link className="button primary" to={`${root}/reports/new`}><Plus size={17}/>Report an issue</Link>}</div><Notice success>{toast}</Notice><Outlet context={{ user, caps, notify: setToast }}/><footer className="bottom-note"><ShieldCheck size={16}/> Connected care. Lasting change.<span>AquaSentinel · Every drop matters</span></footer></main></div></div>;
 }
 
 export function Queue({ compact = false, mapOnly = false }) {
