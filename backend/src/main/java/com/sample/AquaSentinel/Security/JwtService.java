@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.sample.AquaSentinel.models.User;
 
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 
@@ -41,5 +42,22 @@ public class JwtService {
                 .expiration(expiry)
                 .signWith(secretKey)
                 .compact();
+    }
+
+    public String extractUsername(String token) {
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getSubject();
+    }
+
+    public boolean isTokenValid(String token, User user) {
+        try {
+            return user.getEmail().equals(extractUsername(token));
+        } catch (JwtException | IllegalArgumentException exception) {
+            return false;
+        }
     }
 }

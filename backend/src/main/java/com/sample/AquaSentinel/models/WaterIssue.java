@@ -48,6 +48,10 @@ public class WaterIssue {
 
     private LocalDateTime observedAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "duplicate_of_issue_id")
+    private WaterIssue duplicateOfIssue;
+
     @OneToMany(mappedBy = "issue", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<IssueMedia> media = new ArrayList<>();
 
@@ -141,6 +145,14 @@ public class WaterIssue {
 
     public void setObservedAt(LocalDateTime observedAt) {
         this.observedAt = observedAt;
+    }
+
+    public WaterIssue getDuplicateOfIssue() {
+        return duplicateOfIssue;
+    }
+
+    public void setDuplicateOfIssue(WaterIssue duplicateOfIssue) {
+        this.duplicateOfIssue = duplicateOfIssue;
     }
 
     public List<IssueMedia> getMedia() {

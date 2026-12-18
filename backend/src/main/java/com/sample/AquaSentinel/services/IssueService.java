@@ -1,0 +1,250 @@
+package com.sample.AquaSentinel.services;
+
+import java.time.LocalDateTime;
+import java.util.Locale;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.sample.AquaSentinel.DTO.Request.AssignmentRequest;
+import com.sample.AquaSentinel.DTO.Request.CreateIssueRequest;
+import com.sample.AquaSentinel.DTO.Request.TriageIssueRequest;
+import com.sample.AquaSentinel.DTO.Response.IssueResponse;
+import com.sample.AquaSentinel.DTO.Response.PageResponse;
+import com.sample.AquaSentinel.DTO.Response.WorkOrderResponse;
+import com.sample.AquaSentinel.Enums.Role;
+import com.sample.AquaSentinel.models.IssueEvent;
+import com.sample.AquaSentinel.models.User;
+import com.sample.AquaSentinel.models.WaterIssue;
+import com.sample.AquaSentinel.models.WorkOrder;
+import com.sample.AquaSentinel.repo.IssueEventRepo;
+import com.sample.AquaSentinel.repo.UserRepo;
+import com.sample.AquaSentinel.repo.WaterIssueRepo;
+import com.sample.AquaSentinel.repo.WorkOrderRepo;
+
+@Service
+public class IssueService {
+
+    private static final String OPEN = "OPEN";
+    private static final String ASSIGNED = "ASSIGNED";
+    private static final String DUPLICATE = "DUPLICATE";
+    private static final String RESOLVED = "RESOLVED";
+
+    private final WaterIssueRepo issueRepo;
+    private final WorkOrderRepo workOrderRepo;
+    private final IssueEventRepo eventRepo;
+    private final UserRepo userRepo;
+
+    public IssueService(WaterIssueRepo issueRepo,
+                        WorkOrderRepo workOrderRepo,
+                        IssueEventRepo eventRepo,
+                        UserRepo userRepo) {
+        this.issueRepo = issueRepo;
+        this.workOrderRepo = workOrderRepo;
+        this.eventRepo = eventRepo;
+        this.userRepo = userRepo;
+    }
+
+    @Transactional
+    public IssueResponse create(CreateIssueRequest request, User reporter) {
+        boolean hasCoordinates = request.getLatitude() != null
+                && request.getLongitude() != null;
+        boolean hasAddress = request.getAddress() != null
+                && !request.getAddress().isBlank();
+        if (!hasCoordinates && !hasAddress) {
+            throw new BadRequestException(
+                    "An address or a latitude/longitude pair is required");
+        }
+        if ((request.getLatitude() == null) != (request.getLongitude() == null)) {
+            throw new BadRequestException(
+                    "Latitude and longitude must be supplied together");
+        }
+
+        WaterIssue issue = new WaterIssue();
+        issue.setReporter(reporter);
+        issue.setCategory(request.getCategory().trim());
+        issue.setDescription(request.getDescription().trim());
+        issue.setLatitude(request.getLatitude());
+        issue.setLongitude(request.getLongitude());
+        issue.setAddress(trimToNull(request.getAddress()));
+        issue.setObservedAt(request.getObservedAt() == null
+                ? LocalDateTime.now()
+                : request.getObservedAt());
+        issue.setStatus(OPEN);
+
+        issue = issueRepo.save(issue);
+        appendEvent(issue, reporter, null, OPEN, "Issue reported");
+        return toResponse(issue);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<IssueResponse> search(String status, String area,
+                                              int page, int size) {
+        if (page < 0) {
+            throw new BadRequestException("Page must be zero or greater");
+        }
+        if (size < 1 || size > 100) {
+            throw new BadRequestException("Size must be between 1 and 100");
+        }
+
+        String normalizedStatus = trimToNull(status);
+        if (normalizedStatus != null) {
+            normalizedStatus = normalizedStatus.toUpperCase(Locale.ROOT);
+        }
+
+        Page<WaterIssue> result = issueRepo.search(
+                normalizedStatus,
+                trimToNull(area),
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+
+        return new PageResponse<>(
+                result.map(this::toResponse).getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.isFirst(),
+                result.isLast());
+    }
+
+    @Transactional
+    public IssueResponse triage(Long issueId, TriageIssueRequest request,
+                                User coordinator) {
+        WaterIssue issue = getIssue(issueId);
+        String priority = trimToNull(request.getPriority());
+        Long duplicateIssueId = request.getDuplicateIssueId();
+
+        if (priority == null && duplicateIssueId == null) {
+            throw new BadRequestException(
+                    "Priority or duplicateIssueId is required");
+        }
+
+        if (priority != null) {
+            issue.setPriority(priority.toUpperCase(Locale.ROOT));
+        }
+
+        if (duplicateIssueId != null) {
+            if (issueId.equals(duplicateIssueId)) {
+                throw new ConflictException("An issue cannot duplicate itself");
+            }
+
+            WaterIssue canonical = getIssue(duplicateIssueId);
+            if (DUPLICATE.equals(canonical.getStatus())) {
+                throw new ConflictException(
+                        "A duplicate issue cannot be used as the canonical issue");
+            }
+            if (RESOLVED.equals(issue.getStatus())) {
+                throw new ConflictException("A resolved issue cannot be triaged");
+            }
+
+            issue.setDuplicateOfIssue(canonical);
+            String oldStatus = issue.getStatus();
+            issue.setStatus(DUPLICATE);
+            issue = issueRepo.save(issue);
+            appendEvent(issue, coordinator, oldStatus, DUPLICATE,
+                    "Linked as a duplicate of issue " + canonical.getId());
+        } else {
+            issue = issueRepo.save(issue);
+            appendEvent(issue, coordinator, issue.getStatus(), issue.getStatus(),
+                    "Issue priority updated");
+        }
+
+        return toResponse(issue);
+    }
+
+    @Transactional
+    public WorkOrderResponse assign(Long issueId, AssignmentRequest request,
+                                    User coordinator) {
+        WaterIssue issue = getIssue(issueId);
+        if (DUPLICATE.equals(issue.getStatus()) || RESOLVED.equals(issue.getStatus())) {
+            throw new ConflictException("This issue cannot receive a work order");
+        }
+        if (workOrderRepo.findByIssueId(issueId).isPresent()) {
+            throw new ConflictException("This issue already has a work order");
+        }
+
+        User technician = userRepo.findById(request.getTechnicianId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Technician was not found"));
+        if (technician.getRole() != Role.TECHNICIAN) {
+            throw new ForbiddenOperationException(
+                    "The selected user is not a technician");
+        }
+
+        WorkOrder workOrder = new WorkOrder();
+        workOrder.setIssue(issue);
+        workOrder.setTechnician(technician);
+        workOrder.setAssignedBy(coordinator);
+        workOrder.setDueAt(request.getDueAt());
+        workOrder.setStatus(ASSIGNED);
+        workOrder = workOrderRepo.save(workOrder);
+
+        String oldStatus = issue.getStatus();
+        issue.setStatus(ASSIGNED);
+        issue.setWorkOrder(workOrder);
+        issueRepo.save(issue);
+        appendEvent(issue, coordinator, oldStatus, ASSIGNED,
+                "Work order assigned to technician " + technician.getId());
+
+        return toWorkOrderResponse(workOrder);
+    }
+
+    public WaterIssue getIssue(Long issueId) {
+        return issueRepo.findById(issueId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Issue " + issueId + " was not found"));
+    }
+
+    public IssueResponse toResponse(WaterIssue issue) {
+        IssueResponse response = new IssueResponse();
+        response.setId(issue.getId());
+        response.setReporterId(issue.getReporter().getId());
+        response.setCategory(issue.getCategory());
+        response.setDescription(issue.getDescription());
+        response.setLatitude(issue.getLatitude());
+        response.setLongitude(issue.getLongitude());
+        response.setAddress(issue.getAddress());
+        response.setPriority(issue.getPriority());
+        response.setStatus(issue.getStatus());
+        response.setObservedAt(issue.getObservedAt());
+        response.setDuplicateOfIssueId(issue.getDuplicateOfIssue() == null
+                ? null
+                : issue.getDuplicateOfIssue().getId());
+        return response;
+    }
+
+    public WorkOrderResponse toWorkOrderResponse(WorkOrder workOrder) {
+        WorkOrderResponse response = new WorkOrderResponse();
+        response.setId(workOrder.getId());
+        response.setIssueId(workOrder.getIssue().getId());
+        response.setTechnicianId(workOrder.getTechnician().getId());
+        response.setAssignedById(workOrder.getAssignedBy().getId());
+        response.setDueAt(workOrder.getDueAt());
+        response.setStatus(workOrder.getStatus());
+        response.setResolutionId(workOrder.getResolution() == null
+                ? null
+                : workOrder.getResolution().getId());
+        return response;
+    }
+
+    private void appendEvent(WaterIssue issue, User actor,
+                             String oldStatus, String newStatus, String note) {
+        IssueEvent event = new IssueEvent();
+        event.setIssue(issue);
+        event.setActor(actor);
+        event.setOldStatus(oldStatus);
+        event.setNewStatus(newStatus);
+        event.setNote(note);
+        eventRepo.save(event);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+}

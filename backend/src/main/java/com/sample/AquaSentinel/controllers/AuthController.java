@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 
 import com.sample.AquaSentinel.DTO.Request.RegisterRequest;
 import com.sample.AquaSentinel.DTO.Request.VerifyOtpRequest;
+import com.sample.AquaSentinel.DTO.Request.LoginRequest;
+import com.sample.AquaSentinel.DTO.Respose.LoginResponse;
 import com.sample.AquaSentinel.services.AuthService;
 
 @RestController
@@ -34,6 +36,12 @@ public class AuthController {
 
         return ResponseEntity.ok(
                 authService.verifyOtp(request));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request));
     }
     @GetMapping("/test")
     public ResponseEntity<String> test() {

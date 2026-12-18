@@ -1,4 +1,3 @@
-seems a bit complex,could you simply this while preserving the relationships:
 -- AquaSentinel normalized MySQL schema
 --
 -- The tables are in third normal form:
@@ -56,8 +55,13 @@ CREATE TABLE IF NOT EXISTS water_issues (
     priority VARCHAR(20),
     status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
     observed_at DATETIME,
+    duplicate_of_issue_id BIGINT,
     PRIMARY KEY (id),
     CONSTRAINT fk_water_issues_reporter FOREIGN KEY (reporter_id) REFERENCES users (id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_water_issues_duplicate FOREIGN KEY (duplicate_of_issue_id) REFERENCES water_issues (id) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT ck_water_issues_not_self_duplicate CHECK (
+        duplicate_of_issue_id IS NULL OR duplicate_of_issue_id <> id
+    ),
     CONSTRAINT ck_water_issues_latitude CHECK (
         latitude IS NULL
         OR latitude BETWEEN -90 AND 90
