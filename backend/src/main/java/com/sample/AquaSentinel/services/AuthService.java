@@ -71,9 +71,8 @@ public class AuthService {
 
         user.setName(verification.getName());
         user.setEmail(verification.getEmail());
-        user.setPassword(verification.getPasswordHash());
+        user.setPasswordHash(verification.getPasswordHash());
         user.setRole(Role.REPORTER);
-        user.setVerified(true);
 
         userRepo.save(user);
 

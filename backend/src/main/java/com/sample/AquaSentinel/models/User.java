@@ -1,8 +1,6 @@
 package com.sample.AquaSentinel.models;
 
 
-import java.time.LocalDateTime;
-
 import com.sample.AquaSentinel.Enums.Role;
 
 import jakarta.persistence.*;
@@ -20,15 +18,11 @@ public class User {
     @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(nullable = false)
-    private String password;
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
 
     @Enumerated(EnumType.STRING)
     private Role role;
-
-    private boolean verified = false;
-
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     public User() {
     }
@@ -59,12 +53,12 @@ public class User {
         this.email = email;
     }
 
-    public String getPassword() {
-        return password;
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public Role getRole() {
@@ -75,19 +69,17 @@ public class User {
         this.role = role;
     }
 
-    public boolean isVerified() {
-        return verified;
+    /**
+     * Compatibility accessors for code that still refers to the old property
+     * name. The persisted field is passwordHash/password_hash.
+     */
+    @Deprecated
+    public String getPassword() {
+        return getPasswordHash();
     }
 
-    public void setVerified(boolean verified) {
-        this.verified = verified;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
+    @Deprecated
+    public void setPassword(String password) {
+        setPasswordHash(password);
     }
 }
