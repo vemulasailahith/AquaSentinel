@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, apiOrigin } from './api';
 
 export const categories = ['PIPE_LEAK', 'TAP_LEAK', 'TANK_OVERFLOW', 'OTHER'];
 export const priorities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -11,7 +11,7 @@ export const missingFeature = name => `${name} is not available from the connect
 // from OpenAPI, not from a fabricated success or a silently ignored request field.
 export async function discover() {
   try {
-    const { data } = await api.get('/v3/api-docs', { baseURL: '' });
+    const { data } = await api.get('/v3/api-docs', { baseURL: apiOrigin });
     const paths = data.paths || {};
     const has = (path, verb = 'get') => Boolean(paths[path]?.[verb]);
     const fields = name => data.components?.schemas?.[name]?.properties || {};

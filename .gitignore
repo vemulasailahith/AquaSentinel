@@ -4,3 +4,12 @@ frontend/.env.local
 frontend/test-results/
 .local/
 *.log
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example

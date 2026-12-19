@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-export const api = axios.create({ baseURL: '/api', timeout: 20000 });
+export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+export const apiOrigin = apiBaseUrl.endsWith('/api') ? apiBaseUrl.slice(0, -4) || '/' : apiBaseUrl;
+export const api = axios.create({ baseURL: apiBaseUrl, timeout: 20000 });
 export const sessionKey = 'aquasentinel-session';
 api.interceptors.request.use(config => {
   const token = sessionStorage.getItem(sessionKey);
