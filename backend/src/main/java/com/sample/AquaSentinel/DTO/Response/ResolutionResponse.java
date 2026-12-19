@@ -9,8 +9,6 @@ public class ResolutionResponse {
     private String repairNotes;
     private LocalDateTime resolvedAt;
     private String evidenceUrl;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 
     public Long getId() {
         return id;
@@ -51,9 +49,4 @@ public class ResolutionResponse {
     public void setEvidenceUrl(String evidenceUrl) {
         this.evidenceUrl = evidenceUrl;
     }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

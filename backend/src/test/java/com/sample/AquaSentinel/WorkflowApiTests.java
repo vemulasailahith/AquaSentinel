@@ -84,7 +84,6 @@ class WorkflowApiTests {
     @BeforeEach
     void prepare() throws Exception {
         // Tests use committed HTTP transactions, so clean child records before parents.
-        jdbc.update("delete from notifications");
         jdbc.update("delete from feedback");
         jdbc.update("delete from resolutions");
         jdbc.update("delete from issue_events");
@@ -593,111 +592,6 @@ class WorkflowApiTests {
         call("GET", "/api/dashboard", technicianToken, null, 200)
                 .andExpect(jsonPath("$.role").value("TECHNICIAN"))
                 .andExpect(jsonPath("$.breakdown.assigned").value(1));
-    }
-
-    @Test
-    void auditTimestampsSearchFiltersReviewReopenMediaNotificationsAnalyticsAndExport() throws Exception {
-        // 1. Estimated severity & audit timestamps on create
-        long issueId = json(call("POST", "/api/issues", reporterToken, """
-                {"category":"PIPE_LEAK","description":"Main valve burst near school",
-                 "address":"Maple Street","latitude":17.39,"longitude":78.49,"estimatedSeverity":"CRITICAL"}
-                """, 201)
-                .andExpect(jsonPath("$.estimatedSeverity").value("CRITICAL"))
-                .andExpect(jsonPath("$.createdAt").isNotEmpty())
-                .andExpect(jsonPath("$.updatedAt").isNotEmpty())).get("id").asLong();
-
-        // Coordinator received NEW_ISSUE notification and can query unread-count
-        call("GET", "/api/notifications/unread-count", coordinatorToken, null, 200)
-                .andExpect(jsonPath("$.unreadCount").value(1));
-
-        // 2. Coordinator review + server-side search/filter on all three role queues
-        call("PATCH", "/api/issues/" + issueId + "/review", coordinatorToken,
-                "{\"outcome\":\"VERIFIED\",\"note\":\"Confirmed burst via photo check\"}", 200)
-                .andExpect(jsonPath("$.reviewOutcome").value("VERIFIED"))
-                .andExpect(jsonPath("$.reviewedAt").isNotEmpty());
-        call("PATCH", "/api/issues/" + issueId + "/review", reporterToken,
-                "{\"outcome\":\"VERIFIED\",\"note\":\"Nope\"}", 403);
-
-        String today = java.time.LocalDate.now().toString();
-        call("GET", "/api/issues?search=Maple&category=PIPE_LEAK&from=" + today + "&to=" + today, coordinatorToken, null, 200)
-                .andExpect(jsonPath("$.totalElements").value(1));
-        call("GET", "/api/issues/mine?search=valve&category=PIPE_LEAK&from=" + today + "&to=" + today, reporterToken, null, 200)
-                .andExpect(jsonPath("$.totalElements").value(1));
-        call("GET", "/api/issues?from=2026-12-20&to=2026-12-01", coordinatorToken, null, 400)
-                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
-                .andExpect(jsonPath("$.message").isString());
-
-        // 3. Media upload (valid PNG + reject non-image + 403 check)
-        byte[] png = java.util.Base64.getDecoder().decode(
-                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5wAAAABJRU5ErkJggg==");
-        var pngPart = new org.springframework.mock.web.MockMultipartFile("file", "leak.png", "image/png", png);
-        var badPart = new org.springframework.mock.web.MockMultipartFile("file", "bad.svg", "image/svg+xml", "<svg/>".getBytes());
-
-        var uploadResult = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .multipart("/api/issues/" + issueId + "/media")
-                        .file(pngPart)
-                        .param("purpose", "REPORT")
-                        .header("Authorization", "Bearer " + reporterToken))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.purpose").value("REPORT"))
-                .andReturn();
-        long mediaId = mapper.readTree(uploadResult.getResponse().getContentAsString()).get("id").asLong();
-
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .multipart("/api/issues/" + issueId + "/media")
-                        .file(badPart)
-                        .header("Authorization", "Bearer " + reporterToken))
-                .andExpect(status().is(415))
-                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
-
-        call("GET", "/api/media/" + mediaId + "/content", otherReporterToken, null, 403);
-        mvc.perform(request(HttpMethod.GET, "/api/media/" + mediaId + "/content")
-                        .header("Authorization", "Bearer " + reporterToken))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType("image/png"));
-
-        // 4. Assign, filter technician queue, resolve using internal media URL, reopen, and re-assign
-        long workId = assign(issueId);
-        call("GET", "/api/work-orders/mine?search=Maple&category=PIPE_LEAK&status=ASSIGNED", technicianToken, null, 200)
-                .andExpect(jsonPath("$.totalElements").value(1));
-
-        update(workId, "ACCEPTED", technicianToken, 200);
-        call("POST", "/api/work-orders/" + workId + "/resolution", technicianToken,
-                "{\"repairNotes\":\"Replaced main valve\",\"evidenceUrl\":\"/api/media/" + mediaId + "/content\"}", 201);
-
-        call("POST", "/api/issues/" + issueId + "/reopen", coordinatorToken,
-                "{\"reason\":\"Pressure drop returned overnight\"}", 200)
-                .andExpect(jsonPath("$.status").value("REOPENED"))
-                .andExpect(jsonPath("$.reopenCount").value(1));
-
-        long reassignedWorkId = assign(issueId);
-        assertThat(reassignedWorkId).isEqualTo(workId);
-
-        // 5. Notifications list, mark single read, mark all read
-        JsonNode reporterNotifs = json(call("GET", "/api/notifications", reporterToken, null, 200));
-        long firstNotifId = reporterNotifs.get("content").get(0).get("id").asLong();
-        call("PATCH", "/api/notifications/" + firstNotifId + "/read", otherReporterToken, null, 403);
-        call("PATCH", "/api/notifications/" + firstNotifId + "/read", reporterToken, null, 200)
-                .andExpect(jsonPath("$.readAt").isNotEmpty());
-        call("PATCH", "/api/notifications/read-all", reporterToken, null, 200);
-        call("GET", "/api/notifications/unread-count", reporterToken, null, 200)
-                .andExpect(jsonPath("$.unreadCount").value(0));
-
-        // 6. Analytics & CSV export
-        call("GET", "/api/reports/analytics?category=PIPE_LEAK", coordinatorToken, null, 200)
-                .andExpect(jsonPath("$.totalIssues").value(1))
-                .andExpect(jsonPath("$.byCategory[0].category").value("PIPE_LEAK"))
-                .andExpect(jsonPath("$.locations[0].address").value("Maple Street"));
-
-        mvc.perform(request(HttpMethod.GET, "/api/reports/issues/export?category=PIPE_LEAK")
-                        .header("Authorization", "Bearer " + coordinatorToken))
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith("text/csv"))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Maple Street")));
-
-        // 7. Auth logout
-        call("POST", "/api/auth/logout", reporterToken, null, 200)
-                .andExpect(jsonPath("$.message").value("Signed out successfully"));
     }
 
     private void triageDuplicate(long issue, long canonical, int expected) throws Exception {

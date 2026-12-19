@@ -21,8 +21,7 @@ public class UserController {
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
         var user = current.requireUser(authentication);
-        return new UserResponse(user.getId(), user.getName(), user.getEmail(),
-                user.getRole().name(), user.getCreatedAt(), user.getUpdatedAt());
+        return new UserResponse(user.getId(), user.getName(), user.getEmail(), user.getRole().name());
     }
 
     @GetMapping("/technicians")

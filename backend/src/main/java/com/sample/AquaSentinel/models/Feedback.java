@@ -12,9 +12,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "feedback", uniqueConstraints = @UniqueConstraint(name = "uk_feedback_issue_reporter", columnNames = {
-        "issue_id", "reporter_id" }))
-public class Feedback extends AuditedEntity {
+@Table(name = "feedback", uniqueConstraints = @UniqueConstraint(
+        name = "uk_feedback_issue_reporter", columnNames = {"issue_id", "reporter_id"}))
+public class Feedback {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

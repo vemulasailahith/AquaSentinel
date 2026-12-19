@@ -51,12 +51,6 @@ public class AuthController {
         request.setRole(role);
         return ResponseEntity.ok(authService.login(request));
     }
-
-    @PostMapping("/logout")
-    public ResponseEntity<java.util.Map<String, String>> logout() {
-        return ResponseEntity.ok(java.util.Map.of("message", "Signed out successfully"));
-    }
-
     @GetMapping("/test")
     public ResponseEntity<String> test() {
         return ResponseEntity.ok("AuthController is working!");

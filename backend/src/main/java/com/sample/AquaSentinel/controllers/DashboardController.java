@@ -26,11 +26,7 @@ public class DashboardController {
 
     @GetMapping("/options")
     public Map<String, Object> options() {
-        return Map.of(
-                "categories", WorkflowRules.Category.values(),
-                "priorities", WorkflowRules.Priority.values(),
-                "statuses", WorkflowRules.IssueStatus.values(),
-                "reviewOutcomes", WorkflowRules.ReviewOutcome.values(),
-                "mediaPurposes", WorkflowRules.MediaPurpose.values());
+        return Map.of("categories", WorkflowRules.Category.values(),
+                "priorities", WorkflowRules.Priority.values(), "statuses", WorkflowRules.IssueStatus.values());
     }
 }

@@ -19,7 +19,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "water_issues")
-public class WaterIssue extends AuditedEntity {
+public class WaterIssue {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,8 +43,6 @@ public class WaterIssue extends AuditedEntity {
 
     private String priority;
 
-    private String estimatedSeverity;
-
     @Column(nullable = false)
     private String status = "OPEN";
 
@@ -53,24 +51,6 @@ public class WaterIssue extends AuditedEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "duplicate_of_issue_id")
     private WaterIssue duplicateOfIssue;
-
-    private String reviewOutcome;
-
-    @Column(columnDefinition = "TEXT")
-    private String reviewNote;
-
-    private LocalDateTime reviewedAt;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "reviewed_by")
-    private User reviewedBy;
-
-    @Column(nullable = false)
-    private Integer reopenCount = 0;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "updated_by")
-    private User updatedBy;
 
     @OneToMany(mappedBy = "issue", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<IssueMedia> media = new ArrayList<>();
@@ -205,61 +185,5 @@ public class WaterIssue extends AuditedEntity {
 
     public void setFeedback(List<Feedback> feedback) {
         this.feedback = feedback;
-    }
-
-    public String getEstimatedSeverity() {
-        return estimatedSeverity;
-    }
-
-    public void setEstimatedSeverity(String estimatedSeverity) {
-        this.estimatedSeverity = estimatedSeverity;
-    }
-
-    public String getReviewOutcome() {
-        return reviewOutcome;
-    }
-
-    public void setReviewOutcome(String reviewOutcome) {
-        this.reviewOutcome = reviewOutcome;
-    }
-
-    public String getReviewNote() {
-        return reviewNote;
-    }
-
-    public void setReviewNote(String reviewNote) {
-        this.reviewNote = reviewNote;
-    }
-
-    public LocalDateTime getReviewedAt() {
-        return reviewedAt;
-    }
-
-    public void setReviewedAt(LocalDateTime reviewedAt) {
-        this.reviewedAt = reviewedAt;
-    }
-
-    public User getReviewedBy() {
-        return reviewedBy;
-    }
-
-    public void setReviewedBy(User reviewedBy) {
-        this.reviewedBy = reviewedBy;
-    }
-
-    public Integer getReopenCount() {
-        return reopenCount;
-    }
-
-    public void setReopenCount(Integer reopenCount) {
-        this.reopenCount = reopenCount;
-    }
-
-    public User getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(User updatedBy) {
-        this.updatedBy = updatedBy;
     }
 }

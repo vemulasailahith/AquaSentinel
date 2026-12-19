@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "resolutions")
-public class Resolution extends AuditedEntity {
+public class Resolution {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

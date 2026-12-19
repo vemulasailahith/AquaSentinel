@@ -60,8 +60,6 @@ public class FeedbackService {
         response.setReporterId(reporter.getId());
         response.setRating(feedback.getRating());
         response.setComment(feedback.getComment());
-        response.setCreatedAt(feedback.getCreatedAt());
-        response.setUpdatedAt(feedback.getUpdatedAt());
         return response;
     }
 
@@ -76,8 +74,6 @@ public class FeedbackService {
             response.setReporterId(reporter.getId());
             response.setRating(feedback.getRating());
             response.setComment(feedback.getComment());
-            response.setCreatedAt(feedback.getCreatedAt());
-            response.setUpdatedAt(feedback.getUpdatedAt());
             return response;
         }).orElse(null);
     }
