@@ -47,4 +47,3 @@ public abstract class AuditedEntity {
         this.updatedAt = updatedAt;
     }
 }
-
