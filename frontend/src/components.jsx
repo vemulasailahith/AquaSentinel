@@ -1,29 +1,14 @@
-import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Droplets, RefreshCw } from 'lucide-react';
-import { errorMessage, fieldErrors as extractFieldErrors, label } from './api';
-
-const FormErrorContext = createContext({});
+import { errorMessage, label } from './api';
 
 export function Brand({ light = false }) {
   return <Link to="/" className={`brand ${light ? 'light' : ''}`}><span className="brand-icon"><Droplets size={25}/></span><span>Aqua<span className="brand-thin">Sentinel</span><small>EVERY DROP MATTERS</small></span></Link>;
 }
 export function Field({ title, name, children, hint, ...props }) {
   const id = useId();
-  const errors = useContext(FormErrorContext);
-  const childName = children?.props?.name || name;
-  const fieldError = childName ? errors[childName] : undefined;
-  const describedBy = [hint ? `${id}-help` : null, fieldError ? `${id}-err` : null].filter(Boolean).join(' ') || undefined;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{title}</label>
-      {children
-        ? React.cloneElement(children, { id, 'aria-describedby': describedBy, 'aria-invalid': fieldError ? 'true' : undefined })
-        : <input className="form-control" id={id} name={name} aria-describedby={describedBy} aria-invalid={fieldError ? 'true' : undefined} {...props}/>}
-      {fieldError && <small id={`${id}-err`} className="field-error" role="alert">{fieldError}</small>}
-      {hint && <small id={`${id}-help`} className="field-help">{hint}</small>}
-    </div>
-  );
+  return <div className="field"><label htmlFor={id}>{title}</label>{children ? React.cloneElement(children, { id, 'aria-describedby': hint ? `${id}-help` : undefined }) : <input className="form-control" id={id} name={name} aria-describedby={hint ? `${id}-help` : undefined} {...props}/>} {hint && <small id={`${id}-help`} className="field-help">{hint}</small>}</div>;
 }
 export function Notice({ children, success = false, warning = false }) {
   return children ? <div role={success ? 'status' : 'alert'} className={`alert ${success ? 'success' : warning ? 'warning' : ''}`}>{children}</div> : null;
@@ -32,32 +17,16 @@ export function Badge({ status }) { return <span className={`badge status-${stat
 export function Loading() { return <div className="empty-state" role="status"><RefreshCw className="spin" size={25}/><p>Loading your workspace…</p></div>; }
 export function Empty({ title, children }) { return <div className="empty-state"><Droplets size={30}/><h3>{title}</h3>{children && <p>{children}</p>}</div>; }
 export function Form({ children, onSave, submit = 'Save changes', disabled = false }) {
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [inlineErrors, setInlineErrors] = useState({});
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const errorRef = useRef();
-  return (
-    <FormErrorContext.Provider value={inlineErrors}>
-      <form onSubmit={async e => {
-        e.preventDefault(); if (busy) return;
-        const values = Object.fromEntries(new FormData(e.currentTarget));
-        setBusy(true); setError(''); setInlineErrors({});
-        try { await onSave(values); }
-        catch (err) {
-          setInlineErrors(extractFieldErrors(err));
-          setError(errorMessage(err));
-          requestAnimationFrame(() => errorRef.current?.focus());
-        }
-        finally { setBusy(false); }
-      }}>
-        <div ref={errorRef} tabIndex={-1}><Notice>{error}</Notice></div>
-        <fieldset disabled={busy || disabled}>
-          {children}
-          <button className="button primary" type="submit" disabled={busy || disabled}>
-            {busy ? 'Saving…' : submit}<ArrowRight size={16}/>
-          </button>
-        </fieldset>
-      </form>
-    </FormErrorContext.Provider>
-  );
+  return <form onSubmit={async e => {
+    e.preventDefault(); if (busy) return;
+    const values = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true); setError('');
+    try { await onSave(values); }
+    catch (err) { setError(errorMessage(err)); requestAnimationFrame(() => errorRef.current?.focus()); }
+    finally { setBusy(false); }
+  }}><div ref={errorRef} tabIndex={-1}><Notice>{error}</Notice></div><fieldset disabled={busy || disabled}>{children}<button className="button primary" type="submit" disabled={busy || disabled}>{busy ? 'Saving…' : submit}<ArrowRight size={16}/></button></fieldset></form>;
 }
 export function Pager({ data, page, setPage }) {
   if (!data) return null;

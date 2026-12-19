@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { CheckCircle2, ClipboardCheck, Droplets, ShieldCheck, Wrench } from 'lucide-react';
+import { ClipboardCheck, Droplets, ShieldCheck, Wrench } from 'lucide-react';
 import { api, sessionKey } from './api';
 import { Brand, Field, Form, Loading, Notice } from './components';
 import { homeFor } from './services';
@@ -78,13 +78,7 @@ const Context = createContext();
 export const useAuth = () => useContext(Context);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null), [loading, setLoading] = useState(Boolean(sessionStorage.getItem(sessionKey))), [notice, setNotice] = useState('');
-  function logout() {
-    if (sessionStorage.getItem(sessionKey)) {
-      api.post('/auth/logout').catch(() => {});
-    }
-    sessionStorage.removeItem(sessionKey);
-    setUser(null);
-  }
+  function logout() { sessionStorage.removeItem(sessionKey); setUser(null); }
   useEffect(() => {
     let alive = true;
     const expired = () => { logout(); setNotice('Your session has expired. Please sign in again.'); };
@@ -129,7 +123,7 @@ export function AuthPage({ mode, portal = null }) {
     ? (activePortal ? activePortal.subtitle : 'Choose your role portal below, or sign in with your account credentials.')
     : mode === 'register' ? 'Create a reporter account to make a difference.' : 'Enter the six-digit code from your verification email.';
 
-  return <main className="auth-page"><section className={storyClass}><Brand light/><div><span className="eyebrow">{activePortal ? activePortal.storyEyebrow : 'SMALL ACTIONS. SHARED RESOURCES.'}</span><h1>{activePortal ? activePortal.storyTitle : <>Better water care<br/>starts with <em>us.</em></>}</h1><p>{activePortal ? activePortal.storyCopy : <>Spot a leak. Start a repair. See the difference.<br/>One connected community, protecting every drop.</>}</p>{activePortal ? <ul className="portal-highlights">{activePortal.highlights.map(item => <li key={item}><CheckCircle2 size={16}/><span>{item}</span></li>)}</ul> : <div className="auth-water" aria-hidden="true">◉</div>}</div><p className="small"><ShieldCheck size={18}/> Built for your community. Designed for impact.</p></section><section className="auth-panel"><div className="auth-mobile-brand"><Brand/></div><div className="auth-card">
+  return <main className="auth-page"><section className={storyClass}><Brand light/></section><section className="auth-panel"><div className="auth-mobile-brand"><Brand/></div><div className="auth-card">
     {mode === 'login' && <div className="portal-section">
       <div className="portal-section-header">
         <span className="eyebrow">{activePortal ? activePortal.eyebrow : 'WELCOME TO AQUASENTINEL'}</span>

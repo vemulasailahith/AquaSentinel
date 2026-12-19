@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Droplets, MapPin, RefreshCw, Wrench } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Droplets, MapPin, RefreshCw, Wrench } from 'lucide-react';
 import { api, date, label } from './api';
-import { Badge, Empty, Resource, useResource } from './components';
+import { Empty, Resource, useResource } from './components';
 import { allPages, ref } from './services';
 import { Queue } from './workspace';
 
@@ -39,7 +39,6 @@ export function ReporterDashboard() {
     <>
       <section className="welcome-banner banner-reporter">
         <div>
-          <span className="eyebrow">REPORTER COMMUNITY DASHBOARD</span>
           <h2>A little action. A lasting impact.</h2>
           <p>Submit water-loss reports, track repair progress, and rate completed fixes.</p>
           <div className="banner-actions">
@@ -153,7 +152,6 @@ export function CoordinatorDashboard() {
     <>
       <section className="welcome-banner banner-coordinator">
         <div>
-          <span className="eyebrow">COORDINATOR OPERATIONS COMMAND</span>
           <h2>Good coordination. Better water care.</h2>
           <p>Validate incoming reports, consolidate duplicates, and dispatch field technicians on time.</p>
           <div className="banner-actions">
@@ -202,7 +200,7 @@ export function CoordinatorDashboard() {
                             <small>{issue.address || `${issue.latitude}, ${issue.longitude}`} · Observed {date(issue.observedAt)}</small>
                           </div>
                           <div className="dash-list-actions">
-                            <Badge status={issue.status}/>
+                            <span className="dashboard-status">{label(issue.status)}</span>
                             <Link className="row-open" to={`/coordinator/issues/${issue.id}`}>Triage →</Link>
                           </div>
                         </li>
@@ -278,7 +276,6 @@ export function TechnicianDashboard() {
     <>
       <section className="welcome-banner banner-technician">
         <div>
-          <span className="eyebrow">FIELD TECHNICIAN WORKSPACE</span>
           <h2>Your next fix makes a difference.</h2>
           <p>Accept assigned work orders, log inspection updates, and submit repair completion evidence.</p>
           <div className="banner-actions">
@@ -339,8 +336,8 @@ export function TechnicianDashboard() {
                               </small>
                             </div>
                             <div className="dash-list-actions">
-                              {isOverdue && <span className="overdue-pill"><AlertTriangle size={12}/>Overdue</span>}
-                              <Badge status={work.status}/>
+                              {isOverdue && <span className="dashboard-overdue">Overdue</span>}
+                              <span className="dashboard-status">{label(work.status)}</span>
                               <Link className="row-open" to={`/technician/work-orders/${work.id}`}>Open job →</Link>
                             </div>
                           </li>
