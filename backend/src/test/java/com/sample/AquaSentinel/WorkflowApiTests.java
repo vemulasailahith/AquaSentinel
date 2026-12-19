@@ -84,6 +84,7 @@ class WorkflowApiTests {
     @BeforeEach
     void prepare() throws Exception {
         // Tests use committed HTTP transactions, so clean child records before parents.
+        jdbc.update("delete from notifications");
         jdbc.update("delete from feedback");
         jdbc.update("delete from resolutions");
         jdbc.update("delete from issue_events");

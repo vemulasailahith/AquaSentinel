@@ -12,9 +12,9 @@ import com.sample.AquaSentinel.repo.UserRepo;
 
 import java.util.List;
 
-/** Opt-in local accounts; never loaded in the normal or test profile. */
+/** Opt-in demo and presentation accounts; never loaded in the normal or test profile. */
 @Configuration
-@Profile("demo & !test")
+@Profile({"demo & !test", "presentation & !test"})
 public class DemoConfig {
     @Bean
     CommandLineRunner demoAccounts(UserRepo users) {

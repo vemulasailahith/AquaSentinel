@@ -10,7 +10,8 @@ public final class WorkflowRules {
 
     public enum Category { PIPE_LEAK, TAP_LEAK, TANK_OVERFLOW, OTHER }
     public enum Priority { LOW, MEDIUM, HIGH, CRITICAL }
-    public enum IssueStatus { OPEN, ASSIGNED, ACCEPTED, INSPECTING, IN_PROGRESS, RESOLVED, DUPLICATE }
+    public enum IssueStatus { OPEN, ASSIGNED, ACCEPTED, INSPECTING, IN_PROGRESS, RESOLVED, DUPLICATE, REOPENED }
+    public enum MediaPurpose { REPORT, RESOLUTION }
 
     private WorkflowRules() { }
 

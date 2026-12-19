@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.sample.AquaSentinel.models.User;
 
 import java.util.Optional;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.sample.AquaSentinel.Enums.Role;
@@ -17,4 +18,6 @@ public interface UserRepo extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
 
     Page<User> findByRole(Role role, Pageable pageable);
+
+    List<User> findByRole(Role role);
 }

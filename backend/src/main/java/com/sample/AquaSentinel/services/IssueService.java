@@ -115,7 +115,7 @@ public class IssueService {
                         event.getOldStatus(), event.getNewStatus(), event.getNote(), event.getCreatedAt())));
     }
 
-    private void requireIssueAccess(WaterIssue issue, User viewer) {
+    public void requireIssueAccess(WaterIssue issue, User viewer) {
         boolean allowed = viewer.getRole() == Role.COORDINATOR
                 || (viewer.getRole() == Role.REPORTER
                     && viewer.getId().equals(issue.getReporter().getId()))

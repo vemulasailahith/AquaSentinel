@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS email_verifications (
 
 CREATE TABLE IF NOT EXISTS water_issues (
     id BIGINT NOT NULL AUTO_INCREMENT,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     reporter_id BIGINT NOT NULL,
     category VARCHAR(80) NOT NULL,
     description TEXT NOT NULL,
@@ -122,6 +124,22 @@ CREATE TABLE IF NOT EXISTS issue_events (
     CONSTRAINT fk_issue_events_actor FOREIGN KEY (actor_id) REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL,
     INDEX ix_issue_events_issue_created (issue_id, created_at),
     INDEX ix_issue_events_actor (actor_id)
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    recipient_id BIGINT NOT NULL,
+    issue_id BIGINT,
+    title VARCHAR(160) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(40) NOT NULL,
+    read_at DATETIME(6),
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    CONSTRAINT fk_notifications_recipient FOREIGN KEY (recipient_id) REFERENCES users (id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_notifications_issue FOREIGN KEY (issue_id) REFERENCES water_issues (id) ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX ix_notifications_recipient_created (recipient_id, created_at),
+    INDEX ix_notifications_issue (issue_id)
 );
 
 CREATE TABLE IF NOT EXISTS resolutions (
