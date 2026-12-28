@@ -1,4 +1,4 @@
-package com.sample.AquaSentinel.DTO.Respose;
+package com.sample.AquaSentinel.DTO.Response;
 
 public class LoginResponse {
 
